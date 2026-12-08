@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleigh Race Storyboards</title>
+<meta name="claude:search" content="Storyboards comparing four pixel-art visual directions for a Christmas sleigh racing game, shown from the player's camera with the in-race HUD. Each direction shows three animated scenes: the starting grid, a chimney gift delivery mid-race, and a photo finish. Viewers compare palettes and mark the direction they like.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf6ee;--card:#ffffff;--ink:#2a1c28;--muted:#6f5f6a;--line:#eadfd3;--accent:#d63a45;--pick:#2fa865}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121427;--card:#1c1f38;--ink:#f3eefa;--muted:#a9a6c4;--line:#2c3052;--accent:#ff5e6a;--pick:#4ad68a}}
+:root[data-theme="dark"]{--bg:#121427;--card:#1c1f38;--ink:#f3eefa;--muted:#a9a6c4;--line:#2c3052;--accent:#ff5e6a;--pick:#4ad68a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 16px 64px}
+h1{font-family:"Press Start 2P",monospace;font-size:clamp(16px,3vw,26px);line-height:1.4;margin:0 0 12px}
+h1 span{color:var(--accent)}
+.lede{color:var(--muted);max-width:760px;margin:0 0 28px;font-size:17px}
+.dir{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:20px;margin:0 0 28px;transition:border-color .2s,box-shadow .2s}
+.dir.picked{border-color:var(--pick);box-shadow:0 0 0 4px color-mix(in srgb,var(--pick) 25%,transparent)}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.head h2{font-family:"Press Start 2P",monospace;font-size:15px;margin:0 0 8px;line-height:1.5}
+.tag{display:inline-block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:4px}
+.head p{margin:0;color:var(--muted);max-width:680px}
+.sw{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+.sw i{width:18px;height:18px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+button{font:800 14px Nunito,sans-serif;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--ink);color:var(--card)}
+.picked button{background:var(--pick);border-color:var(--pick);color:#fff}
+.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+figure{margin:0}
+canvas{width:100%;aspect-ratio:16/9;display:block;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:8px;border:2px solid var(--ink)}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+figcaption b{color:var(--ink)}
+.note{color:var(--muted);font-size:15px;border-top:2px dashed var(--line);padding-top:18px}
+@media (max-width:900px){.panels{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sleigh Race <span>Storyboards</span></h1>
+  <p class="lede">Four visual directions for the same three moments, each seen from your own sleigh's camera with the in-race HUD: your position, the race bar, your item slot, your present sack and the jingle boost meter. All the art is drawn live in code. Mark the one you like, or mix parts from several.</p>
+  <div id="dirs"></div>
+  <p class="note">The scenes, characters and HUD are the same in every direction, so you're only comparing palette, contrast and pixel size. Mixing is fine, for example "Daylight for most tracks and Silent Night for the final track".</p>
+</div>
+<script>
+const SCENES=[
+ ["Starting grid","Your sleigh in the middle lane, rivals above and below, countdown running. Item slot empty, sack empty."],
+ ["Chimney drop","You drop a gift down a chimney while a rival lobs coal from behind. The arrow on the right edge points to the leader, off-screen."],
+ ["Photo finish","You edge into 1st at the line with confetti flying, while a giant grumpy snowman watches."]
+];
+const DIRS=[
+ {id:"day",name:"Sugar Rush Daylight",tag:"Closest to your reference",
+  desc:"Your reference image, made wintry. Bright teal sky, cream clouds, chunky dark outlines, warm brick and candy red. Cheerful and very readable during fast action.",
+  res:[320,180],dither:true,night:false,
+  players:["#e43b44","#2f7de1","#9b4de0","#25b062"],
+  c:{skyTop:"#2fbfd2",skyBot:"#cff5ee",cloud:"#fffaf0",cloudSh:"#bfe4e8",far:"#86d3da",tree:"#3f9a54",treeDk:"#2d7040",wall:"#b8734a",wallDk:"#8c5236",roof:"#d64545",snow:"#f6faff",snowSh:"#b4d2ea",win:"#ffd95a",ol:"#2a1c28",chim:"#9a5a3c",smoke:"#ffffff",gold:"#ffc93c",sack:"#9b6a3a",skin:"#ffc9a0",beard:"#ffffff",deer:"#a0643c",deerDk:"#6e4026",nose:"#ff3b3b"}},
+ {id:"night",name:"Silent Night Glow",tag:"Cosiest, most Christmas Eve",
+  desc:"Navy night with aurora ribbons, glowing windows and a moon with a face. The most atmospheric option, and the high contrast makes each player's trail stand out.",
+  res:[320,180],dither:true,night:true,
+  players:["#ff4d5e","#4dc3ff","#ffcc33","#c07bff"],
+  c:{skyTop:"#0d1230",skyBot:"#36437f",cloud:"#46518e",cloudSh:"#2e376c",far:"#252f62",tree:"#1f5a4a",treeDk:"#153f35",wall:"#6a4558",wallDk:"#4c2f40",roof:"#2f8a6b",snow:"#dfe7ff",snowSh:"#8796d2",win:"#ffb648",ol:"#08081a",chim:"#5a3a48",smoke:"#9aa6d8",gold:"#ffcf4a",sack:"#8a5a3a",skin:"#f6c09a",beard:"#ffffff",deer:"#9a5f3a",deerDk:"#5e3822",nose:"#ff3b3b",aur1:"#4dffb4",aur2:"#8a6bff",moon:"#fff2c2"}},
+ {id:"pastel",name:"Peppermint Storybook",tag:"Soft and charming",
+  desc:"Soft pastels with plum outlines instead of black, like a picture book or a candy box. The gentlest option, but lower contrast means power-up effects need to be bigger and bolder.",
+  res:[320,180],dither:true,night:false,
+  players:["#ff5c80","#5aa8ff","#a57dff","#45c99a"],
+  c:{skyTop:"#ffc2d6",skyBot:"#fff3e2",cloud:"#ffffff",cloudSh:"#ffd6e4",far:"#c3e6ef",tree:"#86cfae",treeDk:"#5fae8c",wall:"#f4b39c",wallDk:"#dc937e",roof:"#e86a92",snow:"#ffffff",snowSh:"#cfdfff",win:"#fff07a",ol:"#7f4870",chim:"#e48f8f",smoke:"#ffffff",gold:"#ffcf5c",sack:"#d6a174",skin:"#ffd2b5",beard:"#ffffff",deer:"#d4996a",deerDk:"#a86f48",nose:"#ff5c80"}},
+ {id:"arcade",name:"Frostbite Arcade",tag:"Bold and retro",
+  desc:"Bigger pixels and a tight 16-colour palette with hard bands and no dithering. Punchy and very readable on small screens, but the least detailed option.",
+  res:[224,126],dither:false,night:false,
+  players:["#d95763","#639bff","#fbf236","#99e550"],
+  c:{skyTop:"#5b6ee1",skyBot:"#cbdbfc",cloud:"#ffffff",cloudSh:"#cbdbfc",far:"#9badb7",tree:"#37946e",treeDk:"#306230",wall:"#8f563b",wallDk:"#663931",roof:"#ac3232",snow:"#ffffff",snowSh:"#cbdbfc",win:"#fbf236",ol:"#000000",chim:"#663931",smoke:"#ffffff",gold:"#fbf236",sack:"#8a6f30",skin:"#eec39a",beard:"#ffffff",deer:"#8f563b",deerDk:"#663931",nose:"#ac3232"}}
+];
+
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return toHex(A.map((v,i)=>v+(B[i]-v)*t))};
+const shade=(a,f)=>toHex(hx(a).map(v=>v*f));
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const FONT={"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"2":["111","001","111","100","111"],"3":["111","001","111","001","111"],"4":["101","101","111","001","001"],"5":["111","100","111","001","111"],"6":["111","100","111","101","111"],"7":["111","001","010","010","010"],"8":["111","101","111","101","111"],"9":["111","101","111","001","111"],
+"S":["111","100","111","001","111"],"T":["111","010","010","010","010"],"N":["110","101","101","101","101"],"D":["110","101","101","101","110"],"R":["110","101","110","101","101"],"G":["111","100","101","101","111"],"O":["111","101","101","101","111"],"x":["000","101","010","101","000"],"/":["001","001","010","100","100"],"+":["000","010","111","010","000"],"!":["010","010","010","000","010"],"?":["111","001","011","000","010"],"m":["000","110","111","101","101"]," ":["000","000","000","000","000"]};
+
+function painter(ctx,S,W,H){
+ const C=S.c,k=H/108,base=H-Math.round(8*k),hi=W>=300;
+ const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ const P=(x,y,c)=>R(x,y,1,1,c);
+ const OR=(x,y,w,h,c,ol=C.ol)=>{R(x,y,w,h,ol);R(x+1,y+1,w-2,h-2,c)};
+ const ell=(cx,cy,rx,ry,c)=>{ctx.fillStyle=c;cx=Math.round(cx);cy=Math.round(cy);for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));ctx.fillRect(cx-w,cy+y,w*2+1,1)}};
+ const circ=(cx,cy,r,c)=>ell(cx,cy,r,r,c);
+ const ocirc=(cx,cy,r,c)=>{circ(cx,cy,r+1,C.ol);circ(cx,cy,r,c)};
+ // draw a group of shapes with one merged outline
+ const grp=(list)=>{list.forEach(s=>s.e?ell(s.e[0],s.e[1],s.e[2]+1,s.e[3]+1,C.ol):R(s.r[0]-1,s.r[1]-1,s.r[2]+2,s.r[3]+2,C.ol));list.forEach(s=>s.e?ell(...s.e,s.c):R(...s.r,s.c))};
+ const line=(x0,y0,x1,y1,c)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))|0;for(let i=0;i<=n;i++)P(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,c)};
+ const text=(str,x,y,c,s=hi?2:1)=>{[...str].forEach((ch,i)=>{const gl=FONT[ch]||FONT[" "];gl.forEach((row,j)=>{for(let q=0;q<3;q++)if(row[q]==="1"){R(x+(i*4+q)*s+1,y+j*s+1,s,s,C.ol);R(x+(i*4+q)*s,y+j*s,s,s,c)}})});};
+ const g={W,H,k,base,hi,R,P,OR,circ,ocirc,ell,text,line};
+
+ g.sky=()=>{const n=10,bh=Math.ceil(H/n);for(let i=0;i<n;i++){R(0,i*bh,W,bh,mix(C.skyTop,C.skyBot,i/(n-1)));if(S.dither&&i>0){const p=mix(C.skyTop,C.skyBot,(i-1)/(n-1));for(let x=0;x<W;x++){if(x%2===0)P(x,i*bh,p);if(x%4===1)P(x,i*bh+1,p);if(x%8===3)P(x,i*bh+2,p)}}}};
+ g.nightSky=(t)=>{if(!S.night)return;const r=rng(7);for(let i=0;i<110;i++){const x=r()*W,y=r()*H*.55,tw=(t+i*7)%40<3;P(x,y,tw?C.snowSh:"#ffffff");if(i%12===0&&!tw){P(x-1,y,C.snowSh);P(x+1,y,C.snowSh);P(x,y-1,C.snowSh);P(x,y+1,C.snowSh)}}
+  ctx.globalAlpha=.25;for(let x=0;x<W;x++){const y=24*k+Math.sin(x/26+t/20)*8*k+Math.sin(x/9)*2;R(x,y,1,12*k,x%3?C.aur1:C.aur2);R(x,y+12*k,1,7*k,C.aur2)}ctx.globalAlpha=1;
+  const mx=W*.86,my=36*k,mr=Math.round(10*k);ocirc(mx,my,mr,C.moon);circ(mx+4,my-3,Math.round(mr*.55),mix(C.moon,"#ffffff",.5));circ(mx-mr*.5,my+mr*.4,2,shade(C.moon,.85));
+  const bl=t%50<3;R(mx-6,my-2,2,bl?1:3,C.ol);R(mx+3,my-2,2,bl?1:3,C.ol);R(mx-3,my+4,6,1,C.ol);P(mx-4,my+3,C.ol);P(mx+3,my+3,C.ol);P(mx-8,my+2,"#ffb0a0");P(mx+6,my+2,"#ffb0a0")};
+ g.cloud=(x,y,s)=>{const b=[[0,0,s],[s,-s*.5,s*1.25],[s*2.2,0,s*.9],[s*1.1,s*.3,s*1.1]];b.forEach(([a,c,r])=>circ(x+a,y+c,Math.round(r)+1,C.ol));b.forEach(([a,c,r])=>circ(x+a,y+c,Math.round(r),C.cloudSh));b.forEach(([a,c,r])=>circ(x+a,y+c-2,Math.round(r)-2,C.cloud));b.forEach(([a,c,r])=>circ(x+a-r*.3,y+c-r*.45,Math.max(1,Math.round(r*.3)),mix(C.cloud,"#ffffff",.6)))};
+ g.clouds=(t)=>{const r=rng(3);for(let i=0;i<5;i++){const s=Math.round((4+r()*4)*k),sp=.15+r()*.1,span=W+80;const x=((r()*span-t*sp)%span+span)%span-40;g.cloud(x,(30+r()*30)*k,s)}};
+ g.hills=(t)=>{const off=t*.15;for(let x=0;x<W;x++){const xx=x+off,h=H*.5+Math.sin(xx*.03)*8*k+Math.sin(xx*.11)*3*k;R(x,h,1,H-h,C.far);R(x,h,1,2,mix(C.far,C.snow,.6))}
+  // distant village silhouettes with lit windows
+  const off2=t*.25,span=W+60,r=rng(17),vc=mix(C.far,C.ol,.25);for(let i=0;i<10;i++){const w=(8+r()*10)*k,h=(8+r()*14)*k,x=((r()*span-off2)%span+span)%span-30,y=H*.62-h;R(x,y,w,H*.62-y+30,vc);R(x-1,y-2,w+2,3,mix(C.far,C.snow,.5));for(let j=0;j<3;j++)if(r()>.4)R(x+2+r()*(w-5),y+3+r()*(h-5),2,2,S.night?C.win:mix(vc,C.win,.5))}
+  for(let x=0;x<W;x++){const xx=x+off2*1.6,h=H*.64+Math.sin(xx*.05+2)*4*k;R(x,h,1,H-h,mix(C.far,C.snowSh,.35));P(x,h,mix(C.far,C.snow,.7))}};
+ g.tree=(cx,b,h)=>{cx=Math.round(cx);for(let i=0;i<h;i++){const hw=Math.floor(i*.45)+1+((i%5)>2?1:0);R(cx-hw-1,b-h+i,hw*2+3,1,C.ol)}for(let i=1;i<h;i++){const hw=Math.floor(i*.45)+((i%5)>2?1:0);R(cx-hw,b-h+i,hw*2+1,1,C.tree);R(cx,b-h+i,hw+1,1,C.treeDk);if(i%5===3)R(cx-hw,b-h+i,hw*2+1,1,C.snow);if(i<4)R(cx-hw,b-h+i,hw*2+1,1,C.snow)}R(cx-1,b,3,2,C.ol)};
+ g.trees=(t)=>{const off=t*.4,span=W+40,r=rng(11);for(let i=0;i<12;i++){const x=((r()*span-off)%span+span)%span-20;g.tree(x,base-4*k,Math.round((12+r()*9)*k))}};
+ g.ground=()=>{OR(-1,base,W+2,H-base+1,C.snow);R(0,base+1,W,1,"#ffffff");const r=rng(5);for(let i=0;i<W/5;i++)R(r()*W,base+3+r()*(H-base-4),2+r()*3,1,C.snowSh)};
+ g.house=(x,w,h,o={},t=0)=>{x=Math.round(x);w=Math.round(w);h=Math.round(h);const top=base-h,cw=Math.round(7*k),ch=Math.round(11*k);
+  if(o.chim!=null){const cx=x+Math.round(o.chim);OR(cx,top-ch,cw,ch+3,C.chim);R(cx+cw-3,top-ch+1,2,ch+1,shade(C.chim,.8));for(let yy=top-ch+3;yy<top;yy+=3)R(cx+1+((yy/3)%2?2:0),yy,3,1,shade(C.chim,.7));OR(cx-2,top-ch-3,cw+4,5,C.snow);R(cx-1,top-ch-2,cw+2,1,"#ffffff");R(cx-1,top-ch,cw+2,1,C.snowSh)}
+  OR(x,top,w,h+1,C.wall);R(x+w-5,top+1,4,h-1,shade(C.wall,.88));
+  for(let yy=top+5;yy<base-1;yy+=5)for(let xx=x+2+((yy/5)%2?3:0);xx<x+w-4;xx+=7){R(xx,yy,4,1,C.wallDk);P(xx,yy-1,mix(C.wall,"#ffffff",.25))}
+  const ww=Math.round(6*k),wh=Math.round(7*k);
+  for(let wy=top+Math.round(5*k);wy<base-wh-Math.round(6*k);wy+=wh+Math.round(5*k))for(let wx=x+Math.round(4*k);wx<x+w-ww-3;wx+=ww+Math.round(6*k)){
+   if(S.night){ctx.globalAlpha=.22;R(wx-3,wy-3,ww+6,wh+6,C.win);ctx.globalAlpha=1}
+   OR(wx,wy,ww,wh,C.win);R(wx+1,wy+1,ww-2,2,mix(C.win,"#ffffff",.5));R(wx+Math.floor(ww/2),wy+1,1,wh-2,C.ol);R(wx+1,wy+Math.floor(wh/2),ww-2,1,C.ol);
+   R(wx+1,wy+1,2,wh-2,C.roof);R(wx+ww-3,wy+1,2,wh-2,C.roof);OR(wx-1,wy+wh-1,ww+2,3,C.snow)}
+  if(o.door){const dw=Math.round(7*k),dh=Math.round(10*k),dx=x+Math.floor(w/2)-Math.floor(dw/2);OR(dx,base-dh,dw,dh+1,C.roof);R(dx+1,base-dh+1,dw-2,1,mix(C.roof,"#ffffff",.3));P(dx+dw-3,base-dh/2,C.gold);ocirc(dx+dw/2,base-dh+4,2,C.tree);P(dx+dw/2,base-dh+6,"#ff3b3b")}
+  const st=Math.round(3+2*k);OR(x-3,top-st,w+6,st+2,C.snow);R(x-2,top-st+1,w+4,1,"#ffffff");R(x-2,top,w+4,1,C.snowSh);
+  const r=rng(x+3);for(let xx=x+1;xx<x+w-4;xx+=4+Math.floor(r()*5)){const d=2+Math.floor(r()*4);R(xx-1,top+1,5,d+1,C.ol);R(xx,top+1,3,d,C.snow);R(xx+2,top+1,1,d,C.snowSh)}
+  // icicles
+  for(let xx=x+3;xx<x+w-2;xx+=5){const L=1+((xx*7)%4);R(xx,top+2,1,L+1,C.snowSh)}
+  // string lights
+  const cols=["#ff3b3b","#3be07a",C.gold,"#4dc3ff"];for(let xx=x;xx<x+w;xx+=4){const yy=top+3+Math.round(Math.sin((xx-x)/w*Math.PI*3)*1.5+1.5);P(xx,yy-1,C.ol);const li=(((xx-x)>>2)%4+4)%4,on=(li+Math.floor(t/6))%3!==0;R(xx,yy,2,2,on?cols[li]:shade(cols[li],.45))}
+  if(o.chim!=null)return{x:x+Math.round(o.chim),y:top-ch-3,w:cw}};
+ g.smoke=(x,y,t)=>{for(let i=0;i<5;i++){const p=((t*.6+i*8)%40)/40;ctx.globalAlpha=(1-p)*.8;circ(x+Math.sin(p*6+i)*3,y-p*30*k,Math.round(2+p*5),C.smoke)}ctx.globalAlpha=1};
+
+ // ---- characters ----
+ g.sleigh=(x,y,col,t,ph=0,you=false)=>{x=Math.round(x);y=Math.round(y+Math.sin(t/7+ph)*1.5);
+  const dk=shade(col,.68),lt=mix(col,"#ffffff",.35),O=C.ol,gold=C.gold;
+  for(let i=1;i<16;i++){ctx.globalAlpha=1-i/16;R(x-i*3,y+24+Math.round(Math.sin((t+i*3)/3)*1.5),2,2,i%2?col:gold)}ctx.globalAlpha=1;
+  // reindeer
+  const dx=x+46,dy=y+6,gp=Math.floor(t/3+ph)%2;const L=gp?[-2,2]:[2,-2];
+  grp([{r:[dx+3+L[0],dy+13,2,8],c:C.deerDk},{r:[dx+7+L[1],dy+13,2,8],c:C.deerDk},{r:[dx+14+L[1],dy+13,2,8],c:C.deer},{r:[dx+18+L[0],dy+13,2,8],c:C.deer},
+   {e:[dx+11,dy+10,10,5],c:C.deer},{e:[dx+1,dy+7,2,2],c:mix(C.deer,"#ffffff",.6)},{r:[dx+17,dy+1,5,9],c:C.deer},{e:[dx+23,dy+1,5,4],c:C.deer},{e:[dx+28,dy+3,3,2],c:mix(C.deer,"#ffffff",.25)},{e:[dx+19,dy-3,2,1],c:C.deer}]);
+  R(dx+4,dy+12,14,2,mix(C.deer,"#ffffff",.4));R(dx+3,dy+6,15,1,mix(C.deer,"#ffffff",.25));
+  [[dx+3+L[0],dy+20],[dx+7+L[1],dy+20],[dx+14+L[1],dy+20],[dx+18+L[0],dy+20]].forEach(([a,b])=>R(a,b,2,1,O));
+  const ant=[[0,0],[0,-1],[-1,-2],[-1,-3],[-2,-4],[-2,-5],[-3,-6],[0,-4],[1,-5],[1,-6],[-1,-6],[-4,-6]];
+  ant.forEach(([a,b])=>{P(dx+21+a,dy-3+b,C.deerDk);P(dx+25+a,dy-3+b,C.deerDk)});
+  R(dx+24,dy,1,2,O);P(dx+25,dy,"#ffffff");P(dx+22,dy+3,"#ff9fae");
+  ocirc(dx+31,dy+2,2,C.nose);P(dx+30,dy+1,"#ffffff");if(S.night){ctx.globalAlpha=.3;circ(dx+31,dy+2,5,C.nose);ctx.globalAlpha=1}
+  R(dx+4,dy+7,13,2,col);R(dx+4,dy+7,13,1,lt);ocirc(dx+16,dy+11,1,gold);
+  // presents peeking & sack
+  grp([{r:[x+3,y+1,8,8],c:S.players[3]},{r:[x+12,y-1,7,9],c:S.players[1]}]);R(x+6,y+2,2,6,gold);R(x+15,y,2,7,gold);P(x+5,y,gold);P(x+8,y,gold);P(x+14,y-2,gold);P(x+17,y-2,gold);
+  grp([{e:[x+10,y+14,9,8],c:C.sack}]);ell(x+13,y+17,6,5,shade(C.sack,.82));R(x+5,y+9,2,2,mix(C.sack,"#ffffff",.35));R(x+8,y+16,4,3,shade(C.sack,.65));P(x+9,y+17,mix(C.sack,"#ffffff",.3));
+  // santa
+  grp([{e:[x+28,y+16,7,7],c:col},{e:[x+34,y+15,4,2],c:col},{e:[x+38,y+15,2,2],c:"#2e8b57"},{e:[x+29,y+6,5,5],c:C.skin},{e:[x+30,y+11,5,4],c:C.beard},{r:[x+23,y-2,11,4],c:col},{e:[x+21,y,3,2],c:col},{e:[x+18,y+1,2,2],c:"#ffffff"},{r:[x+23,y+1,12,3],c:"#ffffff"}]);
+  R(x+24,y-1,9,1,lt);ell(x+31,y+18,3,4,dk);R(x+23,y+3,12,1,mix(C.beard,C.snowSh,.6));R(x+31,y+5,1,2,O);P(x+32,y+8,"#ff8fa0");P(x+33,y+7,"#f19a8a");R(x+29,y+9,5,1,mix(C.beard,C.snowSh,.5));
+  // sleigh body
+  grp([{r:[x+1,y+15,7,14],c:col},{r:[x+1,y+21,40,9],c:col},{e:[x+42,y+20,3,5],c:col}]);
+  R(x+2,y+16,5,1,lt);R(x+2,y+22,38,1,lt);R(x+2,y+27,39,2,dk);R(x+2,y+24,39,2,gold);for(let i=x+4;i<x+40;i+=5)P(i,y+24,dk);P(x+42,y+19,dk);P(x+43,y+20,dk);P(x+42,y+21,gold);
+  grp([{r:[x+3,y+32,40,2],c:gold},{r:[x+8,y+30,2,2],c:gold},{r:[x+33,y+30,2,2],c:gold},{r:[x+43,y+28,2,6],c:gold}]);R(x+3,y+32,40,1,mix(gold,"#ffffff",.5));
+  line(x+39,y+15,dx+5,dy+8,O);
+  if(you){const ax=x+28,ay=y-12+Math.round(Math.sin(t/4)*1.5);R(ax-3,ay,7,1,C.ol);R(ax-2,ay+1,5,1,C.ol);P(ax,ay+2,C.ol);R(ax-2,ay,5,1,"#ffffff");R(ax-1,ay+1,3,1,"#ffffff")}
+ };
+ g.present=(x,y,col)=>{x=Math.round(x);y=Math.round(y);OR(x,y,9,9,col);R(x+4,y+1,2,7,C.gold);R(x+1,y+4,7,2,C.gold);R(x+1,y+1,3,1,mix(col,"#ffffff",.4));ocirc(x+3,y-1,1,C.gold);ocirc(x+6,y-1,1,C.gold)};
+ g.sparkle=(x,y,t,c=C.gold)=>{const s=3+(t%6);[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].forEach(([a,b],i)=>{R(x+a*s*(i>3?.8:1),y+b*s*(i>3?.8:1),2,2,i%2?c:"#ffffff")})};
+ g.snow=(t,n=Math.round(W/4))=>{const r=rng(9);for(let i=0;i<n;i++){const sp=.3+r()*.8;const x=((r()*W-t*sp*1.5)%W+W)%W,y=((r()*H+t*sp*.6)%H);const big=i%5===0;R(x+Math.sin(t/9+i),y,big?2:1,big?2:1,"#ffffff")}};
+ g.speed=(t)=>{const r=rng(13);ctx.globalAlpha=.55;for(let i=0;i<14;i++){const len=8+r()*16,y=r()*base*.8+20,x=((r()*W-t*7)%W+W)%W;R(x,y,len,1,"#ffffff")}ctx.globalAlpha=1};
+ g.checker=(x,y0,y1)=>{for(let y=y0;y<y1;y+=3)for(let i=0;i<2;i++)R(x+i*3,y,3,3,((Math.floor(y/3)+i)%2)?C.ol:"#ffffff")};
+ g.snowman=(sx,t)=>{const rb=Math.round(20*k),rh=Math.round(13*k),by=base-rb+4,hy=by-rb-rh+4;ocirc(sx,by,rb,C.snow);circ(sx+3,by+3,rb-3,C.snowSh);circ(sx-2,by-1,rb-3,C.snow);
+  ocirc(sx,hy,rh,C.snow);circ(sx+2,hy+2,rh-2,C.snowSh);circ(sx-1,hy-1,rh-2,C.snow);
+  R(sx-rh,hy+rh-3,rh*2,4,S.players[0]);R(sx+4,hy+rh-2,4,12,S.players[0]);R(sx-rh,hy+rh-3,rh*2,1,mix(S.players[0],"#fff",.4));
+  const bl=t%45<3;R(sx-7,hy-3,3,bl?1:4,C.ol);R(sx+4,hy-3,3,bl?1:4,C.ol);R(sx-9,hy-7,5,1,C.ol);R(sx+4,hy-7,5,1,C.ol);P(sx-5,hy-6,C.ol);P(sx+4,hy-6,C.ol);
+  for(let i=0;i<10;i++)R(sx+1+i,hy+1,1,Math.max(1,3-Math.floor(i/4)),"#ff8a2a");R(sx+1,hy+1,8,1,"#ffb070");R(sx-5,hy+8,10,1,C.ol);P(sx-6,hy+7,C.ol);P(sx+5,hy+7,C.ol);
+  [[-8],[-2],[4]].forEach(([b])=>circ(sx-1,by+b,1,C.ol));R(sx-rh-2,hy-rh-1,rh*2+5,3,C.ol);R(sx-7,hy-rh-12,15,12,C.ol);R(sx-6,hy-rh-11,13,10,"#3a3046");R(sx-6,hy-rh-4,13,2,S.players[1]);
+  R(sx-rb-10,by-8,12,2,C.treeDk);R(sx+rb-2,by-10+Math.round(Math.sin(t/5)*2),12,2,C.treeDk)};
+ g.goose=(x,y,t)=>{x=Math.round(x);y=Math.round(y);const up=Math.floor(t/3)%2;grp([{e:[x+5,y+2,5,2],c:"#f4f4f4"},{r:[x+9,y-2,2,3],c:"#3a3a3a"},{e:[x+12,y-3,2,2],c:"#3a3a3a"}]);R(x+14,y-3,3,1,"#ff9a2e");P(x+12,y-4,"#fff");R(x+1,y+3,7,1,"#cfcfcf");if(up){grp([{r:[x+3,y-4,4,4],c:"#dcdcdc"}])}else{grp([{r:[x+3,y+4,4,4],c:"#dcdcdc"}])}};
+ g.coal=(x,y,t)=>{ocirc(x,y,3,"#2b2b2b");P(x+1,y-2,"#ff7a2a");P(x-1,y,"#5a5a5a");for(let i=1;i<4;i++){ctx.globalAlpha=.5-i*.12;circ(x-i*4,y+i,2,"#444");}ctx.globalAlpha=1};
+
+ // ---- HUD (player view) ----
+ g.hud=({pos,place,item,sack,meter,arrows=[],count},t)=>{
+  const s=hi?2:1,pl=S.players;
+  // position
+  const big=hi?3:2;g.text(place,6,6,C.gold,big);g.text("/6",6+place.length*4*big+2,6+big*2,"#ffffff",s);
+  // race bar
+  const bx=W*.3,bw=W*.4,by=10;R(bx,by,bw,3,C.ol);R(bx+1,by+1,bw-2,1,mix(C.ol,"#ffffff",.45));
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++)R(bx+bw+2+i*2,by-4+j*2,2,2,(i+j)%2?C.ol:"#ffffff");R(bx+bw+1,by-4,1,10,C.ol);
+  pos.forEach(([p,ci],idx)=>{const x=bx+p*bw,me=ci===0;if(me){ocirc(x,by+1,4,pl[0]);R(x-2,by+2,5,2,"#ffffff");P(x-1,by-1,C.ol);P(x+1,by-1,C.ol);R(x-1,by+8,3,1,"#ffffff");P(x,by+9,"#ffffff")}else{ocirc(x,by+1,2,pl[ci%pl.length]);R(x-1,by+2,3,1,"#ffffff")}});
+  // item slot
+  const isz=hi?26:18,ix=W-isz-6,iy=5;OR(ix,iy,isz,isz,mix(C.ol,"#ffffff",.15));R(ix+2,iy+2,isz-4,isz-4,mix(C.ol,"#ffffff",.3));R(ix+2,iy+2,isz-4,1,mix(C.ol,"#ffffff",.5));
+  const icx=ix+isz/2,icy=iy+isz/2;
+  if(item==="coal"){ocirc(icx,icy,hi?6:4,"#2b2b2b");P(icx+2,icy-3,"#ff7a2a");P(icx-2,icy,"#5a5a5a")}
+  else if(item==="cookie"){ocirc(icx,icy,hi?6:4,"#c98a4a");P(icx-2,icy-1,"#4a2a14");P(icx+2,icy+1,"#4a2a14");P(icx,icy+3,"#4a2a14");R(icx-3,icy-4,3,1,"#e8b07a")}
+  else if(item==="?"){const q=Math.floor(t/2)%4;g.text("?",icx-s*1.5,icy-s*2.5,[C.gold,"#ffffff",pl[1],pl[3]][q],s)}
+  // sack count
+  const sy=H-(hi?22:15);grp([{e:[12,sy+6,hi?7:5,hi?6:4],c:C.sack}]);R(9,sy-1,6,2,C.gold);ell(14,sy+8,3,2,shade(C.sack,.8));g.text("x"+sack,hi?22:18,sy+2,"#ffffff",s);
+  // jingle meter
+  const mw=hi?70:46,mh=hi?8:6,mx=W-mw-8,my=H-mh-8;OR(mx,my,mw,mh,mix(C.ol,"#ffffff",.25));const seg=5;for(let i=0;i<seg;i++){const w=(mw-4)/seg;if(i<meter*seg)R(mx+2+i*w,my+2,w-1,mh-4,i<Math.floor(meter*seg)?C.gold:mix(C.gold,"#ffffff",.5))}
+  ocirc(mx-5,my+mh/2,hi?3:2,C.gold);P(mx-5,my+mh/2+1,C.ol);
+  // off-screen arrows
+  arrows.forEach(([ci,y,label])=>{const x=W-6,c=pl[ci];for(let i=0;i<6;i++)R(x-i,y-i,1,i*2+1,C.ol);for(let i=1;i<5;i++)R(x-i-1,y-i+1,1,i*2-1,c);g.text(label,x-12-label.length*4*s,y-s*2,"#ffffff",s)});
+  if(count){const cs=hi?6:4,cw=count.length*4*cs,cx=Math.round(W*.66+ (count==="GO"?-cw/4:0)),cy=Math.round(H*.32);g.text(count,cx,cy,count==="GO"?"#3be07a":"#ffffff",cs)}
+ };
+ return g;
+}
+
+function scene(n,g,S,t){
+ const {W,H,k,base,hi}=g,C=S.c,pl=S.players;
+ g.sky();g.nightSky(t);g.clouds(t);g.hills(t);
+ if(n===2)g.snowman(Math.round(W*.6),t);
+ g.trees(t);
+ if(n===0){
+  g.house(W*.02,40*k,24*k,{door:1},t);const c=g.house(W*.33,32*k,32*k,{chim:20*k},t);g.house(W*.62,46*k,20*k,{door:1},t);g.smoke(c.x+c.w/2,c.y,t);g.ground();
+  const lx=Math.round(W*.6);g.checker(lx,28,base);
+  const step=Math.floor(t/12)%4;g.R(lx-10,26,28,2,C.ol);[0,1,2].forEach(i=>{const on=i<step;g.ocirc(lx-4+i*9,32,3,on?(i===2?"#3be07a":"#ff4040"):"#555")});
+  const sx=lx-82;
+  g.sleigh(sx+2,H*.17,pl[1],t,1);g.sleigh(sx,H*.41,pl[0],t,0,true);g.sleigh(sx-3,H*.65,pl[2],t,2);
+  g.snow(t);g.hud({place:"4",pos:[[.02,0],[.03,1],[.025,2],[.035,3]],item:"",sack:0,meter:0,count:["3","2","1","GO"][step]},t);
+ }
+ if(n===1){
+  g.speed(t);
+  g.house(-6,30*k,30*k,{},t);const cx=Math.round(W*.42);const c=g.house(cx,46*k,26*k,{chim:14*k,door:1},t);g.house(W*.84,44*k,36*k,{},t);g.smoke(c.x+c.w/2,c.y,t+20);g.ground();
+  const sy=Math.round(H*.22),sx=Math.round(c.x+c.w/2-10);g.sleigh(sx,sy,pl[0],t,0,true);
+  const p=(t%30)/30;g.present(c.x+c.w/2-4,sy+16+(c.y-10-sy-16)*p,pl[3]);if(p>.8)g.sparkle(c.x+c.w/2,c.y-4,t);
+  const rx=Math.round(W*.02),ry=Math.round(H*.46);g.sleigh(rx,ry,pl[2],t,2);
+  const q=(t%40)/40,ax=rx+76,ay=ry+8,bx=sx+30,by=sy+20,arc=28*k;const qx=ax+(bx-ax)*q,qy=ay+(by-ay)*q-Math.sin(q*Math.PI)*arc;
+  for(let i=0;i<16;i++){const u=i/16;if(u<q)g.P(ax+(bx-ax)*u,ay+(by-ay)*u-Math.sin(u*Math.PI)*arc,C.ol)}g.coal(qx,qy,t);
+  for(let i=0;i<3;i++)g.goose(W*.8+i*14-(t*.6%24),H*.2+i*8,t+i);
+  g.snow(t);g.hud({place:"2ND",pos:[[.45,0],[.4,2],[.62,1],[.3,3]],item:"coal",sack:5,meter:.6,arrows:[[1,H*.36,"+40m"]]},t);
+ }
+ if(n===2){
+  g.speed(t);
+  g.house(-4,38*k,22*k,{door:1},t);g.house(W*.28,32*k,16*k,{},t);g.ground();
+  const fx=Math.round(W*.66);g.checker(fx,28,base);
+  const lead=Math.sin(t/10)*3;g.sleigh(fx-62+lead,H*.36,pl[0],t,0,true);g.sleigh(fx-70-lead,H*.16,pl[1],t,3);g.sleigh(W*.02,H*.56,pl[2],t,5);
+  const r=rng(21);const cols=[...pl,C.gold,"#ffffff"];for(let i=0;i<60;i++){const x=fx-50+r()*100,y=30+((r()*H+t*(.6+r()))%(base-30));g.R(x+Math.sin(t/4+i)*2,y,2,1+(t+i)%2,cols[i%cols.length])}
+  g.snow(t,W/6);g.hud({place:"1ST",pos:[[.98,0],[.975,1],[.9,2],[.8,3]],item:"cookie",sack:2,meter:1},t);
+ }
+}
+
+const root=document.getElementById("dirs"),frames=[];
+let pick=null;try{pick=localStorage.getItem("sleigh-pick")}catch(e){}
+DIRS.forEach(S=>{
+ const sec=document.createElement("section");sec.className="dir"+(pick===S.id?" picked":"");sec.id=S.id;
+ const sw=[...new Set([S.c.skyTop,S.c.skyBot,S.c.ol,S.c.snow,S.c.snowSh,S.c.wall,S.c.roof,S.c.win,S.c.tree,S.c.far,S.c.gold,...S.players])].map(c=>`<i style="background:${c}" title="${c}"></i>`).join("");
+ sec.innerHTML=`<div class="head"><div><span class="tag">${S.tag}</span><h2>${S.name}</h2><p>${S.desc}</p><div class="sw">${sw}</div></div><button type="button">${pick===S.id?"✓ Your pick":"Pick this one"}</button></div><div class="panels"></div>`;
+ const panels=sec.querySelector(".panels");
+ SCENES.forEach(([t,d],i)=>{const f=document.createElement("figure");const cv=document.createElement("canvas");cv.width=S.res[0];cv.height=S.res[1];cv.setAttribute("role","img");cv.setAttribute("aria-label",`${S.name}: ${t}`);f.appendChild(cv);f.insertAdjacentHTML("beforeend",`<figcaption><b>${i+1}. ${t}.</b> ${d}</figcaption>`);panels.appendChild(f);
+  const ctx=cv.getContext("2d");frames.push({ctx,g:painter(ctx,S,cv.width,cv.height),S,i})});
+ sec.querySelector("button").addEventListener("click",()=>{pick=pick===S.id?null:S.id;try{pick?localStorage.setItem("sleigh-pick",pick):localStorage.removeItem("sleigh-pick")}catch(e){}
+  document.querySelectorAll(".dir").forEach(d=>{const on=d.id===pick;d.classList.toggle("picked",on);d.querySelector("button").textContent=on?"✓ Your pick":"Pick this one"})});
+ root.appendChild(sec);
+});
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let t=0,last=0;
+function loop(now){if(now-last>66){last=now;t++;frames.forEach(f=>scene(f.i,f.g,f.S,t))}if(!reduce)requestAnimationFrame(loop)}
+frames.forEach(f=>scene(f.i,f.g,f.S,40));
+if(!reduce)requestAnimationFrame(loop);
+</script>
+</body>
+</html>

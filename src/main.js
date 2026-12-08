@@ -1,0 +1,232 @@
+// Boot + screen flow. Wires together: platform (storage, user, invites), profile, game, online session, UI.
+import { createPlatform } from "./platform/index.js";
+import { THEMES } from "./core/themes.js";
+import { painter } from "./core/painter.js";
+import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
+import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
+import { ensureAudio, SFX } from "./core/audio.js";
+import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState } from "./game/game.js";
+import { OnlineSession } from "./net/session.js";
+import { Tutorial } from "./game/tutorial.js";
+import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
+import { renderProgress, openAdvent } from "./ui/progress.js";
+import { startHints, stopHints } from "./ui/hints.js";
+import { settings, setSetting } from "./core/settings.js";
+import { trackCardsHTML, paintTrackCards } from "./ui/trackcards.js";
+import { pickBiome } from "./core/biomes.js";
+import { UPG } from "./core/catalog.js";
+import { openShop, closeShop, shopOpen } from "./ui/shop.js";
+import { renderLobby } from "./ui/lobby.js";
+import { renderResults } from "./ui/results.js";
+import { $, show, banner, esc } from "./ui/dom.js";
+
+const platform = await createPlatform();
+const user = await platform.getUser();
+await loadProfile(platform);
+
+let screen = "start"; // start | lobby | race | results
+let lastResults = null;
+const go = (s) => { screen = s; document.body.dataset.screen = s; ["start", "lobby", "results", "shop", "welcome", "advent", "settings", "progress", "santa", "tracks"].forEach((id) => show(id, id === s)); };
+const err = (msg) => { $("starterr").textContent = msg || ""; };
+let myTrack = "random"; // friends-room track, only used when I'm the host
+const myInfo = () => ({ char: profile.char, lo: myLoadout(), ...myCosmetics(), track: myTrack });
+
+initGame($("c"), {
+  onBanner: banner,
+  onTutorialTick: (player, keys) => { if (tut) { tut.prime(player); tut.tick(player, keys); } },
+  onRaceStart: () => platform.gameplayStart(),
+  onRaceEnd: (res) => { stopHints(); platform.gameplayStop(); if (res.winner.you) platform.happyTime(); res.prog = applyRace(res.stats); lastResults = res; showResults(); },
+});
+
+// ---------- online session ----------
+const session = new OnlineSession(user, {
+  onRoom: (room) => { if (screen === "lobby") drawLobby(); if (room.state === "racing" && screen === "lobby") $("lobbycard").insertAdjacentHTML("beforeend", `<p class="dots">Starting</p>`); },
+  onMatch: (cfg) => { ensureAudio(); beginRace(cfg); },
+  onNet: (from, data) => netIn(from, data),
+  onPeerLeft: (peer, hostId) => { peerLeft(peer, hostId); },
+  onLeft: (reason) => {
+    if (screen === "race" || screen === "results") { if (reason === "disconnected") banner("Lost connection to the server"); return; }
+    go("start"); if (reason === "disconnected") err("Lost connection to the game server.");
+  },
+  onError: (msg) => err(msg),
+});
+function drawLobby() {
+  if (!session.room) return;
+  renderLobby(session.room, session.myId, {
+    leave: () => { session.leave(); platform.hideInviteButton(); go("start"); },
+    setTrack: (t) => { myTrack = t; session.setMyInfo(myInfo()); },
+    start: () => session.start(),
+    setFill: (f) => session.setFill(f),
+    inviteLink: (code) => platform.inviteLink(code),
+  });
+}
+async function online(action) {
+  err(""); ensureAudio();
+  const btns = document.querySelectorAll("#start button"); btns.forEach((b) => (b.disabled = true));
+  try {
+    await action();
+    go("lobby"); drawLobby();
+    if (session.room && !session.room.public) platform.showInviteButton(session.room.code);
+  } catch (e) { err(e.message || "Could not connect."); }
+  finally { btns.forEach((b) => (b.disabled = false)); }
+}
+const quickMatch = () => online(() => session.quickMatch(myInfo()));
+$("quick").onclick = quickMatch;
+$("friends").onclick = () => online(() => session.createRoom(myInfo(), true));
+$("joinform").onsubmit = (e) => { e.preventDefault(); const code = $("joincode").value.trim(); if (code) online(() => session.joinRoom(code, myInfo())); };
+onProfileChange(() => { updateWallet(); if (session.room && !session.inRace) session.setMyInfo(myInfo()); });
+
+// new players get a few on-screen reminders in their first two races
+function beginRace(cfg) { go("race"); startMatch(cfg); if (profile.races < 2) startHints(); }
+
+// ---------- offline practice (all bots run locally) ----------
+function practice(track = "random") {
+  ensureAudio();
+  const lo = myLoadout();
+  const gear = Math.round((lo.tl + lo.sl) / 2), perkChance = Math.min(1, (profile.owned.teams.length + profile.owned.sleighs.length - 2) / 4);
+  const names = fakeNames(3, [user.name]);
+  const others = [0, 1, 2, 3].filter((c) => c !== profile.char).sort(() => Math.random() - 0.5).slice(0, 3);
+  const lineup = [{ human: true, peer: "me", name: user.name, char: profile.char, lo, ...myCosmetics() },
+    ...others.map((ch, j) => ({ human: false, name: names[j], char: ch, lo: botLoadout(gear, perkChance), ...fakeCosmetics(myCosmetics().lv) }))];
+  beginRace({ seed: Math.floor(Math.random() * 1e9), theme: Math.random() < 0.5 ? "day" : "night", biome: pickBiome(track), lineup,
+    order: [0, 1, 2, 3].sort(() => Math.random() - 0.5), online: false, myPeer: "me", hostPeer: "me" });
+}
+// practice: pick a track first (handy for track-specific daily challenges)
+$("practice").onclick = () => go("tracks");
+$("trackbtns").innerHTML = trackCardsHTML(null); paintTrackCards($("trackbtns"));
+$("trackbtns").onclick = (e) => { const t = e.target.closest("[data-track]")?.dataset.track; if (t) practice(t); };
+// track challenges in the progress screen link straight to a practice ride there
+$("prog").addEventListener("click", (e) => { const t = e.target.closest("[data-track]")?.dataset.track; if (t) practice(t); });
+
+// ---------- tutorial: a guided ride, then straight into a filled quick match ----------
+let tut = null;
+function startTutorial() {
+  ensureAudio(); go("race");
+  const [rival] = fakeNames(1, [user.name]);
+  const rch = (profile.char + 1 + Math.floor(Math.random() * 3)) % 4;
+  startMatch({ seed: 7 + Math.floor(Math.random() * 1000), theme: "day", tutorial: true, online: false, myPeer: "me", hostPeer: "me", order: [1, 2],
+    lineup: [{ human: true, peer: "me", name: user.name, char: profile.char, lo: myLoadout(), ...myCosmetics() },
+      { human: false, name: rival, char: rch, lo: { team: "dasher", sleigh: "classic", tl: 1, sl: 1 } }] });
+  tut = new Tutorial(async () => {
+    tut = null; profile.tut = true; saveProfile(); leaveMatch();
+    try { await session.quickMatch(myInfo()); go("lobby"); drawLobby(); }
+    catch { practice(); } // server unreachable: still drop them into a race
+  });
+  tut.begin();
+}
+$("tutgo").onclick = () => { if (desktop) toggleFullscreen(true); startTutorial(); };
+$("tutagain").onclick = startTutorial;
+
+// ---------- results ----------
+function showResults() {
+  const res = lastResults;
+  let buttons;
+  if (res.online && session.room && !session.room.public) buttons = [
+    { id: "r-lobby", label: "Back to lobby (Enter)", onClick: () => { session.raceOver(); leaveMatch(); go("lobby"); drawLobby(); } },
+    { id: "r-shop", label: "🔧 Workshop", ghost: true, onClick: () => openShop("results") }];
+  else if (res.online) buttons = [
+    { id: "r-again", label: "Find another race (Enter)", onClick: () => { session.leave(); leaveMatch(); quickMatch(); } },
+    { id: "r-menu", label: "Menu", ghost: true, onClick: () => { session.leave(); leaveMatch(); go("start"); } },
+    { id: "r-shop", label: "🔧 Workshop", ghost: true, onClick: () => openShop("results") }];
+  else buttons = [
+    { id: "r-again", label: "Race again (Enter)", onClick: practice },
+    { id: "r-menu", label: "Menu", ghost: true, onClick: () => { leaveMatch(); go("start"); } },
+    { id: "r-shop", label: "🔧 Workshop", ghost: true, onClick: () => openShop("results") }];
+  // Workshop nudge: point new players at upgrades, and anyone who can afford one
+  const aff = affordable();
+  let nudge = "";
+  if (aff) nudge = `<div class="nudge">🎉 You can afford ${aff.own ? "a level-up for" : ""} <b>${esc(aff.it.name)}</b> (${aff.cost} 🪙)! <button class="ghost" id="r-nudge">🔧 Open Workshop</button></div>`;
+  else if (profile.races <= 3) nudge = `<div class="nudge">🪙 Save coins to buy faster reindeer and better sleighs in the Workshop. The first upgrades cost about 160 coins.</div>`;
+  const pg = res.prog;
+  const rewards = pg ? `<div class="rewards"><span>+${pg.xp} XP</span>${pg.coins ? `<span>+${pg.coins} 🪙 bonus</span>` : ""}${pg.levelUp ? `<span class="lvup">⭐ Level up! Lv ${pg.levelUp}</span>` : ""}${pg.rankUp ? `<span class="lvup">🏅 New rank: ${esc(pg.rankUp)}</span>` : ""}${pg.streak >= 2 ? `<span>🔥 ${pg.streak} wins in a row</span>` : ""}${pg.unlocked.map((u) => `<span>🔓 ${esc(u)}</span>`).join("")}${pg.challenges.map((c) => `<span>✅ ${esc(c)}</span>`).join("")}</div>` : "";
+  renderResults(res, buttons, rewards + nudge);
+  if ($("r-nudge")) $("r-nudge").onclick = () => openShop("results");
+  go("results"); updateWallet();
+}
+
+// ---------- start screen: characters + wallet ----------
+const charBox = $("chars");
+CHARS.forEach((c, i) => {
+  const b = document.createElement("button"); b.type = "button";
+  const pc = document.createElement("canvas"); pc.width = 100; pc.height = 56; b.appendChild(pc);
+  b.insertAdjacentHTML("beforeend", `<b>${i + 1}. ${c.name}</b><span>${c.team}</span>`);
+  b.onclick = () => chooseChar(i); charBox.appendChild(b);
+  const pg = painter(pc.getContext("2d"), THEMES.day, 100, 56);
+  pg.R(0, 0, 100, 56, "#cfeff2"); pg.sleigh(4, 14, THEMES.day.players[i], 12, { char: i, sack: 3, pc1: "#3fbf6a", pc2: "#4aa3ff" });
+});
+function chooseChar(i) { profile.char = i; saveProfile(); }
+const santaChip = () => { $("chipsanta").innerHTML = `🎅 <b>${esc(CHARS[profile.char]?.name || "Santa")}</b> <small>change</small>`; };
+// cheapest thing the player can buy or level up right now (null if nothing affordable)
+function affordable() {
+  let best = null;
+  for (const [kind, list] of [["teams", TEAMS], ["sleighs", SLEIGHS]]) for (const it of list) {
+    const own = profile.owned[kind].includes(it.id), lv = profile.levels[it.id] || 1;
+    const cost = !own ? it.price : (it.price && lv < 3 ? UPG[lv] : null);
+    if (cost != null && cost > 0 && cost <= profile.coins && (!best || cost < best.cost)) best = { it, cost, own };
+  }
+  return best;
+}
+function updateWallet() {
+  renderProgress();
+  $("shopdot").hidden = !affordable();
+  [...charBox.children].forEach((b, j) => b.setAttribute("aria-pressed", j === profile.char)); santaChip();
+  const t = TEAMS.find((x) => x.id === profile.equip.teams), s = SLEIGHS.find((x) => x.id === profile.equip.sleighs);
+  document.querySelectorAll(".coins").forEach((el) => (el.textContent = "🪙 " + profile.coins));
+  document.querySelectorAll(".loadout").forEach((el) => (el.textContent = t.icon + " " + t.name + (t.price ? " Lv" + (profile.levels[t.id] || 1) : "") + " · 🛷 " + s.name + (s.price ? " Lv" + (profile.levels[s.id] || 1) : "")));
+  document.querySelectorAll(".who").forEach((el) => (el.innerHTML = "Playing as <b>" + esc(user.name) + "</b>"));
+}
+updateWallet();
+$("toshop").onclick = () => openShop("start");
+$("toadvent").onclick = () => { go("advent"); openAdvent(() => go("start")); };
+// settings
+$("s-music").value = settings.music; $("s-sfx").value = settings.sfx; $("s-rm").checked = settings.reduceMotion;
+$("s-music").oninput = (e) => setSetting("music", +e.target.value);
+$("s-sfx").oninput = (e) => { setSetting("sfx", +e.target.value); ensureAudio(); SFX.pickup(); };
+$("s-rm").onchange = (e) => setSetting("reduceMotion", e.target.checked);
+$("setbtn").onclick = () => { ensureAudio(); go("settings"); };
+$("s-back").onclick = () => go("start");
+// start-screen chips open focused modals instead of crowding the play screen
+$("chipprog").onclick = $("chipdaily").onclick = () => go("progress");
+$("chipsanta").onclick = () => go("santa");
+document.querySelectorAll(".mback").forEach((b) => (b.onclick = () => go("start")));
+
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (shopOpen()) { if (k === "escape") closeShop(); return; }
+  if (screen === "race" && k === "escape") { askLeave(!leaveOpen()); return; }
+  if (k === "enter" && screen === "welcome") { e.preventDefault(); $("tutgo").click(); return; }
+  if (k === "escape" && ["settings", "progress", "santa", "tracks"].includes(screen)) { go("start"); return; }
+  if (k === "enter" && screen === "start") { e.preventDefault(); $("quick").click(); return; }
+  if ((screen === "start" || screen === "santa") && ["1", "2", "3", "4"].includes(k)) chooseChar(+k - 1);
+  if (k === "enter" && screen === "results" && getState() === "results") { e.preventDefault(); $("rescard").querySelector("button")?.click(); }
+});
+
+// ---------- leaving mid-race ----------
+const leaveOpen = () => !$("leave").hidden;
+function askLeave(on = true) { show("leave", on); if (on) $("leave-no").focus(); }
+function exitRace() {
+  askLeave(false); stopHints(); platform.gameplayStop();
+  if (tut) { tut.cancel(); tut = null; }
+  try { session.leave(); platform.hideInviteButton(); } catch {}
+  leaveMatch(); go("start");
+}
+$("exitbtn").onclick = () => askLeave(true);
+$("leave-no").onclick = () => askLeave(false);
+$("leave-yes").onclick = exitRace;
+
+// opened from a friend's invite link: go straight into their room
+const invited = platform.getInviteRoom();
+if (invited) online(() => session.joinRoom(invited, myInfo()));
+else if (!profile.tut) go("welcome"); // first visit: one button into the tutorial
+
+// ---------- fullscreen (desktop) ----------
+const desktop = matchMedia("(pointer:fine)").matches;
+function toggleFullscreen(on = !document.fullscreenElement) {
+  if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (!on && document.fullscreenElement) document.exitFullscreen?.();
+}
+$("fs").onclick = (e) => { toggleFullscreen(); e.currentTarget.blur(); };
+addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "f" && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) toggleFullscreen(); });
+// going into a race on desktop switches to fullscreen (needs the click, so it hooks the start buttons)
+if (desktop) ["quick", "friends", "practice"].forEach((id) => $(id).addEventListener("click", () => toggleFullscreen(true)));

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleigh Race</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><div id="wrap">
+ <canvas id="c" width="480" height="270" aria-label="Sleigh Race game"></canvas>
+ <div id="banner" style="opacity:0"></div>
+ <div id="tip" hidden><span id="tipstep"></span><div id="tiptext"></div><button class="ghost" id="tipskip">Skip tutorial</button></div>
+ <div class="ov" id="welcome" hidden><div class="card" style="text-align:center;max-width:460px">
+  <h1>Sleigh <span>Race</span></h1>
+  <p>Race Santas across the rooftops, deliver presents and pelt your rivals with coal.</p>
+  <div class="row" style="justify-content:center"><button id="tutgo">▶ Play (Enter)</button></div>
+  <p style="margin:12px 0 0;font-size:13px">Starts with a one-minute practice ride.</p>
+ </div></div>
+ <button id="exitbtn" class="ghost" title="Leave race (Esc)" aria-label="Leave race">✕ Exit</button>
+ <div class="ov" id="leave" hidden><div class="card" style="max-width:360px">
+  <h2>Leave race?</h2>
+  <p>You'll lose this race's rewards. The race keeps going while this is open.</p>
+  <div class="row"><button id="leave-no">Keep racing (Esc)</button><button class="ghost" id="leave-yes">Leave</button></div>
+ </div></div>
+ <button id="fs" class="ghost" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
+
+ <div class="ov" id="start"><div class="card">
+  <div class="shophead"><h1>Sleigh <span>Race</span></h1><div class="wallet"><span class="coins"></span><button class="ghost iconbtn" type="button" id="setbtn" title="Settings, controls, practice" aria-label="Menu">⚙</button></div></div>
+  <div class="row playrow">
+   <button id="quick" class="big">▶ Play <small>(Enter)</small></button>
+   <button class="ghost" id="friends">🎁 Play with friends</button>
+   <button class="ghost" id="toshop">🔧 Workshop<span class="newdot" id="shopdot" hidden></span></button>
+   <button class="ghost" id="toadvent" hidden>📅 Advent<span class="newdot" id="advdot" hidden></span></button>
+  </div>
+  <p class="err" id="starterr" role="alert"></p>
+  <div class="chips">
+   <button class="chip" type="button" id="chipprog"></button>
+   <button class="chip" type="button" id="chipdaily"></button>
+   <button class="chip" type="button" id="chipsanta"></button>
+  </div>
+  <form class="row joinrow" id="joinform">
+   <input id="joincode" maxlength="5" placeholder="Room code" aria-label="Friend's room code" autocomplete="off">
+   <button class="ghost" type="submit">Join friend</button>
+  </form>
+ </div></div>
+
+ <div class="ov" id="progress" hidden><div class="card" style="max-width:520px">
+  <h2>Your progress</h2>
+  <div id="prog"></div>
+  <div class="row"><button class="mback">Back</button></div>
+ </div></div>
+ <div class="ov" id="tracks" hidden><div class="card" style="max-width:780px">
+  <h2>Practice ride</h2>
+  <p>A solo race against three rivals. Pick a track:</p>
+  <div id="trackbtns"></div>
+  <div class="row"><button class="ghost mback">Back</button></div>
+ </div></div>
+ <div class="ov" id="santa" hidden><div class="card wide">
+  <h2>Your Santa <small>(keys 1–4)</small></h2>
+  <p class="loadout"></p>
+  <div class="chars" id="chars"></div>
+  <div class="row"><button class="mback">Done</button></div>
+ </div></div>
+
+ <div class="ov" id="lobby" hidden><div class="card" id="lobbycard"></div></div>
+ <div class="ov" id="results" hidden><div class="card" id="rescard"></div></div>
+ <div class="ov" id="settings" hidden><div class="card" style="max-width:520px">
+  <h2>Settings</h2>
+  <label class="setrow">🎵 Music <input type="range" id="s-music" min="0" max="1" step="0.05"></label>
+  <label class="setrow">🔊 Sound effects <input type="range" id="s-sfx" min="0" max="1" step="0.05"></label>
+  <label class="toggle"><input type="checkbox" id="s-rm"> Reduce motion <small style="font-weight:600;color:var(--muted)">(no screen shake, speed lines or confetti)</small></label>
+  <h3>Controls</h3>
+  <div class="keys" id="ctrls">
+   <kbd>↑ ↓ / W S</kbd><span>Fly up and down</span>
+   <kbd>→ / D</kbd><span>Accelerate</span>
+   <kbd>← / A</kbd><span>Brake</span>
+   <kbd>Space</kbd><span>Drop a present (aim with the marker under your sleigh)</span>
+   <kbd>E / Z</kbd><span>Use your item</span>
+   <kbd>Shift / X</kbd><span>Jingle boost when the bell meter is full</span>
+   <kbd>Esc</kbd><span>Pause / leave the race</span>
+   <kbd>M</kbd><span>Mute</span>
+   <kbd>F</kbd><span>Fullscreen</span>
+  </div>
+  <div class="row"><button class="ghost" type="button" id="practice">Practice ride</button><button class="ghost" type="button" id="tutagain">Replay tutorial</button></div>
+  <p class="who" style="margin:10px 0 0;font-size:13px"></p>
+  <div class="row"><button id="s-back">Done</button></div>
+ </div></div>
+ <div class="ov" id="advent" hidden><div class="card wide" id="adventcard"></div></div>
+ <div class="ov" id="shop" hidden><div class="card wide" id="shopcard"></div></div>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

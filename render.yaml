@@ -1,0 +1,9 @@
+# Render blueprint for the multiplayer relay server (Node + WebSocket on /ws).
+services:
+  - type: web
+    name: sleigh-race
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
