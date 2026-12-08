@@ -30,6 +30,7 @@ export class OnlineSession {
     t.on("left", ({ reason }) => { if (reason === "switched") return; this.room = null; this.inRace = false; this.cb.onLeft?.(reason); });
     t.on("disconnect", () => { const had = !!this.room; this.room = null; this.inRace = false; this.transport = null; if (had) this.cb.onLeft?.("disconnected"); });
     t.on("error", ({ message }) => this.cb.onError?.(message));
+    t.on("status", (st) => this.cb.onStatus?.(st));
     await t.connect(this.user);
     this.transport = t;
   }

@@ -6,4 +6,8 @@ services:
     plan: free
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /
+    healthCheckPath: /health
+    envVars:
+      # Pages allowed to connect, comma-separated. Set to your Cloudflare site, e.g. https://sleigh-race.pages.dev
+      - key: ALLOWED_ORIGINS
+        sync: false

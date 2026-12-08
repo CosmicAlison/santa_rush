@@ -39,6 +39,7 @@ initGame($("c"), {
 });
 
 // ---------- online session ----------
+let wasReconnecting = false;
 const session = new OnlineSession(user, {
   onRoom: (room) => { if (screen === "lobby") drawLobby(); if (room.state === "racing" && screen === "lobby") $("lobbycard").insertAdjacentHTML("beforeend", `<p class="dots">Starting</p>`); },
   onMatch: (cfg) => { ensureAudio(); beginRace(cfg); },
@@ -49,6 +50,13 @@ const session = new OnlineSession(user, {
     go("start"); if (reason === "disconnected") err("Lost connection to the game server.");
   },
   onError: (msg) => err(msg),
+  // connection state: cold-start wake-up on the start screen, quiet reconnects mid-race
+  onStatus: (st) => {
+    if (st === "waking" && screen === "start") err("Waking up the game server… this can take up to a minute.");
+    else if (st === "reconnecting") banner("Connection lost, reconnecting…");
+    else if (st === "online" && wasReconnecting) banner("Reconnected!");
+    wasReconnecting = st === "reconnecting";
+  },
 });
 function drawLobby() {
   if (!session.room) return;

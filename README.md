@@ -60,3 +60,12 @@ Since clients are trusted, a cheater could fake their own results. That is fine 
 - `?platform=local|crazygames` forces a platform adapter.
 - `#day` / `#night` forces a theme.
 - `PORT` env var sets the server port (default 8787).
+
+## Production server (Render)
+
+- `ALLOWED_ORIGINS`: comma-separated page origins allowed to connect (your Cloudflare site). Unset allows any origin, which is fine for local dev only.
+- Health check: `GET /health`.
+- Dropped players keep their seat for 10 s and the game reconnects them automatically. If the host drops, another player takes over the bots at once.
+- Silent connections are detected within about 8 s (WebSocket ping every 4 s).
+- Messages are capped at 16 KB and 60 per second per player. Clients that flood are disconnected.
+- Smoke test against a running server: `node server/smoke-test.mjs`.
