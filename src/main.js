@@ -84,7 +84,7 @@ function drawLobby() {
 }
 // Connect and open a lobby. quick=true is a public quick match: if the server can't be reached we race
 // local bots instead. Friend rooms need the server, so they show an error with Retry instead.
-async function online(action, { quick = false, retry } = {}) {
+async function online(action, { quick = false, retry, onFail } = {}) {
   const id = ++attempt; err(""); ensureAudio();
   const cancel = () => { attempt++; try { session.leave(); } catch {} go("start"); };
   track("loading_shown", { kind: quick ? "quick_match" : "friends" });
@@ -97,6 +97,7 @@ async function online(action, { quick = false, retry } = {}) {
   } catch (e) {
     if (id !== attempt) return;
     track("connect_failed", { kind: quick ? "quick_match" : "friends" });
+    if (onFail) { onFail(e); return; }
     if (quick) { practice(); return; } // no server: just start a race
     loading("Can't reach the game server", e.message || "Check your connection and try again.", [["Try again", retry || (() => go("start"))], ["Back", () => go("start"), true]], true);
   }
@@ -291,7 +292,11 @@ $("leave-yes").onclick = exitRace;
 const invited = platform.getInviteRoom();
 const brandNew = !profile.tut && !profile.races && !profile.career.races;
 if (!invited && brandNew) go("welcome"); // first visit (even on CrazyGames instant multiplayer): one button into the tutorial
-else if (invited) { const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite }); joinInvite(); }
+else if (invited) {
+  // a stale or closed invite must not trap anyone on an error screen: fall back to the normal first screen
+  const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite, onFail: () => { go(brandNew ? "welcome" : "start"); banner("That room is no longer open."); } });
+  joinInvite();
+}
 else if (platform.isInstantMultiplayer) makeRoom(); // party leader: straight into a private lobby
 else go("start");
 track("title_shown", { screen, new_player: brandNew });
