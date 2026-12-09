@@ -3,7 +3,7 @@ import { createPlatform } from "./platform/index.js";
 import { THEMES } from "./core/themes.js";
 import { painter } from "./core/painter.js";
 import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
-import { profile, loadProfile, saveProfile, onProfileChange, myLoadout, normProfile } from "./core/profile.js";
+import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
 import { ensureAudio, SFX, isMuted, toggleMute } from "./core/audio.js";
 import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused, tutorialAssist, hintInfo } from "./game/game.js";
 import { OnlineSession } from "./net/session.js";
@@ -225,13 +225,6 @@ $("s-music").value = settings.music; $("s-sfx").value = settings.sfx; $("s-rm").
 $("s-music").oninput = (e) => setSetting("music", +e.target.value);
 $("s-sfx").oninput = (e) => { setSetting("sfx", +e.target.value); ensureAudio(); SFX.pickup(); };
 $("s-rm").onchange = (e) => setSetting("reduceMotion", e.target.checked);
-{ // two taps to erase everything (coins, unlocks, tutorial flag), then restart as a brand-new player
-  const rb = $("resetsave"); let armed = 0;
-  rb.onclick = () => {
-    if (!armed) { armed = setTimeout(() => { armed = 0; rb.textContent = "Reset progress"; }, 4000); rb.textContent = "Tap again to erase everything"; return; }
-    clearTimeout(armed); Object.assign(profile, normProfile(null)); saveProfile(); track("progress_reset"); setTimeout(() => location.reload(), 150);
-  };
-}
 $("setbtn").onclick = () => { ensureAudio(); go("settings"); };
 $("s-back").onclick = () => go("start");
 // start-screen chips open focused modals instead of crowding the play screen
