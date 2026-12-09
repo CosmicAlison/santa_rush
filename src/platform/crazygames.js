@@ -22,6 +22,7 @@ export class CrazyGamesPlatform extends BasePlatform {
     if (!window.CrazyGames?.SDK) await loadScript(SDK_URL);
     this.sdk = window.CrazyGames.SDK;
     await this.sdk.init();
+    try { this.isInstantMultiplayer = !!this.sdk.game.isInstantMultiplayer; } catch {}
   }
 
   storage = {

@@ -226,6 +226,7 @@ $("leave-yes").onclick = exitRace;
 // opened from a friend's invite link: go straight into their room
 const invited = platform.getInviteRoom();
 if (invited) online(() => session.joinRoom(invited, myInfo()));
+else if (platform.isInstantMultiplayer) online(() => session.createRoom(myInfo(), true)); // party leader: straight into a private lobby
 else if (!profile.tut) go("welcome"); // first visit: one button into the tutorial
 
 // ---------- fullscreen (desktop) ----------

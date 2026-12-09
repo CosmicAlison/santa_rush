@@ -17,6 +17,7 @@
 export class BasePlatform {
   id = "base";
   hasNativeInvite = false;
+  isInstantMultiplayer = false; // opened by a party leader straight into a lobby (CrazyGames)
   async init() {}
   storage = {
     get: async (key) => null,

@@ -1,0 +1,20 @@
+# Relay server + Caddy (automatic HTTPS). Run from this folder on the VPS:
+#   DOMAIN=relay.example.com ALLOWED_ORIGINS=https://your-site.pages.dev docker compose up -d --build
+services:
+  relay:
+    build: ..
+    restart: unless-stopped
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS}
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [relay]
+volumes:
+  caddy_data:

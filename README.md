@@ -78,3 +78,9 @@ The `Dockerfile` builds only the multiplayer server (Node 22 plus the `ws` packa
 2. Set the port to `8787`, the health check path to `/health`, and turn on HTTPS for your domain, e.g. `play.yourdomain.com`.
 3. Set the environment variable `ALLOWED_ORIGINS` to your Cloudflare site, e.g. `https://sleigh-race.pages.dev`.
 4. In `src/net/index.js`, set `PROD_SERVER_URL` to `wss://play.yourdomain.com/ws`.
+
+### Plain VPS (no Coolify)
+1. Point a DNS A record (e.g. `relay.example.com`) at the VPS and open ports 80/443.
+2. Install Docker, clone the repo, then in `deploy/`:
+   `DOMAIN=relay.example.com ALLOWED_ORIGINS=https://your-site.pages.dev docker compose up -d --build`
+3. Check `https://relay.example.com/health`, then set `PROD_SERVER_URL` in `src/net/index.js` to `wss://relay.example.com/ws`.
