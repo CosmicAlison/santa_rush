@@ -11,6 +11,7 @@ import { Tutorial } from "./game/tutorial.js";
 import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
 import { renderProgress, openAdvent } from "./ui/progress.js";
 import { startHints, stopHints } from "./ui/hints.js";
+import { track, setContext, startPlaytime } from "./core/analytics.js";
 import { settings, setSetting } from "./core/settings.js";
 import { trackCardsHTML, paintTrackCards } from "./ui/trackcards.js";
 import { pickBiome } from "./core/biomes.js";
@@ -20,9 +21,12 @@ import { renderLobby } from "./ui/lobby.js";
 import { renderResults } from "./ui/results.js";
 import { $, show, banner, esc } from "./ui/dom.js";
 
+track("load_start");
 const platform = await createPlatform();
+setContext({ platform: platform.id || platform.constructor.name }); track("platform_ready", { partner: new URLSearchParams(location.search).get("partner") || "" });
 const user = await platform.getUser();
 await loadProfile(platform);
+track("profile_loaded", { new_player: !profile.tut && !profile.races && !profile.career.races });
 
 let screen = "start"; // start | lobby | race | results
 let lastResults = null;
@@ -46,7 +50,7 @@ initGame($("c"), {
   tutAllow: () => (tut ? tut.allow() : []),
   onTutorialTick: (player, keys) => { if (tut) { tut.prime(player); tut.tick(player, keys); } },
   onRaceStart: () => platform.gameplayStart(),
-  onRaceEnd: (res) => { stopHints(); platform.gameplayStop(); if (res.winner.you) platform.happyTime(); res.prog = applyRace(res.stats); lastResults = res; showResults(); },
+  onRaceEnd: (res) => { stopHints(); platform.gameplayStop(); if (res.winner.you) platform.happyTime(); res.prog = applyRace(res.stats); track("race_end", { place: res.stats.place, delivered: res.stats.delivered, hits: res.stats.hits, online: !!res.online, biome: res.stats.biome, race_no: profile.races }); lastResults = res; showResults(); },
 });
 
 // ---------- online session ----------
@@ -83,19 +87,21 @@ function drawLobby() {
 async function online(action, { quick = false, retry } = {}) {
   const id = ++attempt; err(""); ensureAudio();
   const cancel = () => { attempt++; try { session.leave(); } catch {} go("start"); };
+  track("loading_shown", { kind: quick ? "quick_match" : "friends" });
   loading(quick ? "Starting a match" : "Connecting", quick ? "Finding other Santas…" : "Reaching the game server…", [["Cancel", cancel, true]]);
   try {
     await action();
     if (id !== attempt) { try { session.leave(); } catch {} return; } // cancelled while connecting
-    go("lobby"); drawLobby();
+    track("lobby_reached", { kind: quick ? "quick_match" : "friends" }); go("lobby"); drawLobby();
     if (session.room && !session.room.public) platform.showInviteButton(session.room.code);
   } catch (e) {
     if (id !== attempt) return;
+    track("connect_failed", { kind: quick ? "quick_match" : "friends" });
     if (quick) { practice(); return; } // no server: just start a race
     loading("Can't reach the game server", e.message || "Check your connection and try again.", [["Try again", retry || (() => go("start"))], ["Back", () => go("start"), true]], true);
   }
 }
-const quickMatch = () => online(() => session.quickMatch(myInfo(), 7000), { quick: true });
+const quickMatch = () => { track("quick_match"); return online(() => session.quickMatch(myInfo(), 7000), { quick: true }); };
 $("quick").onclick = quickMatch;
 const makeRoom = () => online(() => session.createRoom(myInfo(), true), { retry: makeRoom });
 $("friends").onclick = makeRoom;
@@ -103,7 +109,7 @@ $("joinform").onsubmit = (e) => { e.preventDefault(); const code = $("joincode")
 onProfileChange(() => { updateWallet(); if (session.room && !session.inRace) session.setMyInfo(myInfo()); });
 
 // new players get a few on-screen reminders in their first two races
-function beginRace(cfg) { go("race"); startMatch(cfg); if (!profile.tut) { profile.tut = true; saveProfile(); } // any real race means they know the basics
+function beginRace(cfg) { track("race_start", { online: !!cfg.online, race_no: profile.races + 1 }); go("race"); startMatch(cfg); if (!profile.tut) { profile.tut = true; saveProfile(); } // any real race means they know the basics
   startHints(hintInfo, profile.races < 3); }
 
 // ---------- offline practice (all bots run locally) ----------
@@ -128,17 +134,18 @@ $("prog").addEventListener("click", (e) => { const t = e.target.closest("[data-t
 // ---------- tutorial: a guided ride, then straight into a filled quick match ----------
 let tut = null;
 function startTutorial() {
-  ensureAudio(); go("race"); platform.gameplayStart(); document.body.dataset.tut = "1";
+  ensureAudio(); go("race"); platform.gameplayStart(); document.body.dataset.tut = "1"; track("tutorial_start");
   const [rival] = fakeNames(1, [user.name]);
   const rch = (profile.char + 1 + Math.floor(Math.random() * 3)) % 4;
   startMatch({ seed: 7 + Math.floor(Math.random() * 1000), theme: "day", tutorial: true, online: false, myPeer: "me", hostPeer: "me", order: [1, 2],
     lineup: [{ human: true, peer: "me", name: user.name, char: profile.char, lo: myLoadout(), ...myCosmetics() },
       { human: false, name: rival, char: rch, lo: { team: "dasher", sleigh: "classic", tl: 1, sl: 1 } }] });
-  tut = new Tutorial(tutorialAssist, async () => {
-    tut = null; delete document.body.dataset.tut; profile.tut = true; saveProfile(); leaveMatch(); platform.gameplayStop();
+  let lastStep = 0;
+  tut = new Tutorial(tutorialAssist, async (skipped) => {
+    track(skipped ? "tutorial_skip" : "tutorial_complete", { step: lastStep }); tut = null; delete document.body.dataset.tut; profile.tut = true; saveProfile(); leaveMatch(); platform.gameplayStop();
     await new Promise((r) => setTimeout(r, 0)); // let the game step that finished the tutorial unwind first
     quickMatch(); // straight into finding a race, no extra confirm screen
-  });
+  }, (n) => { lastStep = n; track("tutorial_step", { step: n }); });
   tut.begin();
 }
 $("tutdone-go").onclick = () => quickMatch();
@@ -172,7 +179,8 @@ function showResults() {
   if (fresh) {
     profile.nudged[nkey] = true; saveProfile();
     // clicking it opens the Workshop with the suggested upgrade in view; the prompt is then gone for good
-    $("r-nudge").onclick = () => { document.querySelector(".nudge")?.remove(); openShop("results", { id: aff.it.id }); };
+    track("upgrade_nudge_shown", { item: aff.it.id });
+    $("r-nudge").onclick = () => { track("upgrade_nudge_click", { item: aff.it.id }); document.querySelector(".nudge")?.remove(); openShop("results", { id: aff.it.id }); };
   }
   go("results"); updateWallet();
 }
@@ -281,10 +289,14 @@ $("leave-yes").onclick = exitRace;
 
 // opened from a friend's invite link: go straight into their room
 const invited = platform.getInviteRoom();
-if (invited) { const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite }); joinInvite(); }
+const brandNew = !profile.tut && !profile.races && !profile.career.races;
+if (!invited && brandNew) go("welcome"); // first visit (even on CrazyGames instant multiplayer): one button into the tutorial
+else if (invited) { const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite }); joinInvite(); }
 else if (platform.isInstantMultiplayer) makeRoom(); // party leader: straight into a private lobby
-else if (!profile.tut && !profile.races && !profile.career.races) go("welcome"); // first visit: one button into the tutorial
 else go("start");
+track("title_shown", { screen, new_player: brandNew });
+{ let sent = false; const first = () => { if (!sent) { sent = true; track("first_input"); } }; addEventListener("pointerdown", first, { once: true, capture: true }); addEventListener("keydown", first, { once: true, capture: true }); }
+startPlaytime(() => screen === "race" && $("leave").hidden);
 
 // ---------- fullscreen (desktop) ----------
 const desktop = matchMedia("(pointer:fine)").matches;

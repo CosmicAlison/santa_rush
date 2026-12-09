@@ -5,6 +5,7 @@ import { TEAMS, SLEIGHS, UPG, COINS } from "../core/catalog.js";
 import { profile, saveProfile } from "../core/profile.js";
 import { SFX } from "../core/audio.js";
 import { $, show } from "./dom.js";
+import { track } from "../core/analytics.js";
 import { PAINTS, TRAILS, cosmeticUnlocked, myCosmetics, achProgress } from "../core/progression.js";
 
 let returnTo = "start";
@@ -35,9 +36,9 @@ function renderShop() {
   });
   card.querySelectorAll("button[data-a]").forEach((b) => b.onclick = () => {
     const { a, k, id } = b.dataset, it = (k === "teams" ? TEAMS : SLEIGHS).find((x) => x.id === id);
-    if (a === "buy" && pr.coins >= it.price && !pr.owned[k].includes(id)) { pr.coins -= it.price; pr.owned[k].push(id); pr.levels[id] = 1; pr.equip[k] = id; SFX.item(); }
+    if (a === "buy" && pr.coins >= it.price && !pr.owned[k].includes(id)) { pr.coins -= it.price; pr.owned[k].push(id); pr.levels[id] = 1; pr.equip[k] = id; SFX.item(); track("shop_buy", { item: id }); }
     else if (a === "equip" && pr.owned[k].includes(id)) pr.equip[k] = id;
-    else if (a === "up") { const lv = pr.levels[id] || 1; if (lv < 3 && pr.coins >= UPG[lv]) { pr.coins -= UPG[lv]; pr.levels[id] = lv + 1; SFX.deliver(); } }
+    else if (a === "up") { const lv = pr.levels[id] || 1; if (lv < 3 && pr.coins >= UPG[lv]) { pr.coins -= UPG[lv]; pr.levels[id] = lv + 1; SFX.deliver(); track("shop_upgrade", { item: id, level: lv + 1 }); } }
     saveProfile(); renderShop();
   });
   card.querySelectorAll("button[data-cos]").forEach((b) => b.onclick = () => { pr.cos[b.dataset.cos] = b.dataset.id; saveProfile(); renderShop(); });

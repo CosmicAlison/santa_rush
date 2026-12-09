@@ -27,11 +27,11 @@ const STEPS = [
 
 export class Tutorial {
   // assist(kind): puts a gift / chimney within easy reach. onDone(): the last step finished, or the player skipped.
-  constructor(assist, onDone) { this.assist = assist; this.onDone = onDone; this.i = -1; this.ctx = {}; this.gap = 0; this.n = 0; this.finished = false; this.clicked = false; }
+  constructor(assist, onDone, onStep) { this.onStep = onStep; this.assist = assist; this.onDone = onDone; this.i = -1; this.ctx = {}; this.gap = 0; this.n = 0; this.finished = false; this.clicked = false; }
 
   begin() {
     show("tip", true);
-    $("tipskip").onclick = () => this.finish();
+    $("tipskip").onclick = () => this.finish(true);
     this.#next(null);
   }
   // which actions the player may use right now (everything not yet taught is blocked)
@@ -55,7 +55,7 @@ export class Tutorial {
     this.i++; this.ctx = {}; this.n = 0;
     if (this.i >= STEPS.length) return this.finish();
     const s = STEPS[this.i];
-    $("tip").classList.remove("ok");
+    $("tip").classList.remove("ok"); this.onStep?.(this.i + 1);
     $("tipstep").textContent = s.finale ? "ALMOST THERE" : `STEP ${this.i + 1} / ${STEPS.length - 1}`;
     $("tiptext").innerHTML = `<div class="tipline">${s.text}</div>` + (s.button ? `<button id="tipgo" disabled>${s.button}</button>` : "");
     if (s.button) $("tipgo").onclick = () => { this.clicked = true; };
@@ -68,8 +68,8 @@ export class Tutorial {
   }
   // first step's start() needs the player: it arrives with the first tick
   prime(player) { if (this.pending) { const s = STEPS[this.i]; s.start?.(player, this.ctx); if (s.assist) this.assist(s.assist); this.pending = false; } }
-  finish() {
+  finish(skipped = false) {
     if (this.finished) return;
-    this.finished = true; show("tip", false); show("keyflash", false); this.onDone();
+    this.finished = true; show("tip", false); show("keyflash", false); this.onDone(skipped);
   }
 }
