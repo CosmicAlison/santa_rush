@@ -30,8 +30,9 @@ export function renderLobby(room, myId, actions) {
       : `<p class="dots">Looking for other Santas (${n}/${MAX_PLAYERS})</p>`;
     buttons = `<button class="ghost" id="lb-leave">Leave</button>`;
   } else {
-    head = `<div class="shophead"><h2>Friends room</h2><span class="codebox"><small>Room code</small><span class="code" title="Friends type this code on the start screen to join">${room.code}</span></span></div>`;
-    body = `<p>Send friends the invite link, or tell them the room code to type into <b>Join friend</b> on the start screen. Up to ${MAX_PLAYERS} Santas.</p>
+    head = `<h2>Friends room</h2>`;
+    body = `<div class="codebig" title="Friends type this code on the start screen to join"><small>Room code</small><b class="code">${room.code}</b></div>
+      <p>Send friends the invite link, or tell them the code to type into <b>Join friend</b> on the start screen. Up to ${MAX_PLAYERS} Santas.</p>
       <div class="row" style="margin-bottom:12px"><button class="ghost" id="lb-copy">🔗 Copy invite link</button></div>
       <div class="tracklabel">🗺️ Track${host ? "" : " <small>(the host picks)</small>"}</div>${trackCardsHTML(room.players.find((p) => p.id === room.hostId)?.info.track || "random", { disabled: !host })}
       <label class="toggle"><input type="checkbox" id="lb-fill" ${room.fill ? "checked" : ""} ${host ? "" : "disabled"}> Auto-fill empty seats</label>`;

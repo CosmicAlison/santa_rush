@@ -37,11 +37,16 @@
   <p>Race Santas across the rooftops, deliver presents and pelt your rivals with coal.</p>
   <div class="row" style="justify-content:center"><button id="tutgo">▶ Play (Enter)</button></div>
  </div></div>
- <button id="exitbtn" class="ghost" title="Leave race (Esc)" aria-label="Leave race">✕ Exit</button>
- <div class="ov" id="leave" hidden><div class="card" style="max-width:360px">
-  <h2>Leave race?</h2>
-  <p>You'll lose this race's rewards. The race keeps going while this is open.</p>
-  <div class="row"><button id="leave-no">Keep racing (Esc)</button><button class="ghost" id="leave-yes">Leave</button></div>
+ <button id="exitbtn" class="ghost" title="Pause menu (Esc)" aria-label="Pause menu">❚❚ Pause</button>
+ <div class="ov" id="leave" hidden><div class="card" style="max-width:400px;text-align:center">
+  <h2>Paused</h2>
+  <p id="leavemsg"></p>
+  <div class="row" style="justify-content:center;flex-direction:column;align-items:stretch">
+   <button id="leave-no">▶ Resume (Esc)</button>
+   <button class="ghost" id="leave-snd">🔊 Sound: on</button>
+   <button class="ghost" id="leave-yes">✕ Leave race</button>
+  </div>
+  <p class="mini" style="margin-top:12px">Leaving means you lose this race's rewards.</p>
  </div></div>
  <button id="fs" class="ghost" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
 

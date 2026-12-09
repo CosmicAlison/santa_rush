@@ -4,8 +4,8 @@ import { THEMES } from "./core/themes.js";
 import { painter } from "./core/painter.js";
 import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
 import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
-import { ensureAudio, SFX } from "./core/audio.js";
-import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd } from "./game/game.js";
+import { ensureAudio, SFX, isMuted, toggleMute } from "./core/audio.js";
+import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused } from "./game/game.js";
 import { OnlineSession } from "./net/session.js";
 import { Tutorial } from "./game/tutorial.js";
 import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
@@ -251,7 +251,17 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- leaving mid-race ----------
 const leaveOpen = () => !$("leave").hidden;
-function askLeave(on = true) { show("leave", on); if (on) $("leave-no").focus(); }
+const soundLabel = () => ($("leave-snd").textContent = isMuted() ? "🔇 Sound: off" : "🔊 Sound: on");
+$("leave-snd").onclick = () => { toggleMute(); soundLabel(); };
+function askLeave(on = true) {
+  show("leave", on);
+  if (on) {
+    soundLabel();
+    $("leavemsg").textContent = session.room ? "The race keeps going while this is open." : "The race is paused.";
+    $("leave-no").focus();
+  }
+  setPaused(on);
+}
 function exitRace() {
   askLeave(false); stopHints(); platform.gameplayStop();
   if (tut) { tut.cancel(); tut = null; }

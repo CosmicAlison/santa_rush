@@ -92,7 +92,7 @@ export function startMatch(cfg){trailer=!!cfg.trailer;
 export function peerLeft(peer,hostPeer){if(!match)return;match.hostPeer=hostPeer;
  for(const r of racers){if(r.human&&r.peer===peer){r.human=false;r.peer=null}
   if(!r.human){const nowLocal=match.myPeer===hostPeer;if(nowLocal&&!r.local){delete r.net}else if(!nowLocal&&r.local)r.net={x:r.x,y:r.y,vx:r.vx,vy:r.vy};r.local=nowLocal}}}
-export function leaveMatch(){match=null;menuScene()}
+export function leaveMatch(){paused=false;match=null;menuScene()}
 
 // ---- networking ----
 const send=(data)=>{if(match?.online&&match.net)match.net.send(data)};
@@ -197,7 +197,7 @@ function stepRacer(r){
  const inp=r.isPlayer&&!trailer&&!away?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
- if(inp.acc)target=isBot?3.0*r.bot.skill:3.0;if(inp.brake)target=1.3;
+ if(inp.acc)target=isBot?3.0*r.bot.skill:3.7;if(inp.brake)target=1.3;
  // keep bots near the humans: bots far ahead ease off, bots far behind catch up
  if(isBot){const hs=racers.filter(o=>o.human&&!o.finished);if(hs.length){const ref=hs.reduce((s,o)=>s+o.x,0)/hs.length,gap=ref-r.x;if(gap>300)target+=Math.min(.8,(gap-300)/500);else if(gap<-300)target-=Math.min(.9,(-gap-300)/450)}}
  // comeback tailwind for humans trailing the leader
@@ -210,7 +210,7 @@ function stepRacer(r){
  if(r.boost>0){target=Math.max(target,r.bell>0?5.2:4.4);r.boost--}if(r.bell>0)r.bell--;
  if(r.slow>0){target*=.55;r.slow--}
  if(r.stun>0){target=1.2;r.stun--}
- r.vx+=(target-r.vx)*(r.boost>0?.08:.045*pk.accel);
+ r.vx+=(target-r.vx)*(r.boost>0?.08:(inp.acc&&!isBot?.07:.045)*pk.accel);
  const w=r.presents;
  if(r.stun<=0){if(inp.up)r.vy-=Math.max(.12,.34-w*.026*pk.weight)*pk.climb;if(inp.down)r.vy+=.3}
  r.vy+=.02+pk.sinkAdd+w*.012*pk.weight;r.vy*=pk.drift;r.vy=clamp(r.vy,-2.6,2.6);
@@ -220,14 +220,14 @@ function stepRacer(r){
  const box=hb(r);const obs=obstaclesNear(r.x-10,r.x+90);
  for(const o of obs){if(overlap(box,o)){if(r.inv>0){r.y-=2.5;continue}
    if(r.shield){r.shield=false;r.inv=40;r.vy=-3;addFx("poof",r.x+38,r.y+20);continue}
-   r.stun=Math.max(8,24+pk.stunAdd-pk.crashCut);r.inv=70;r.vy=-3.5;r.vx*=.6;if(r.presents>0){r.presents--;addFx("lose",r.x+10,r.y+10)}addFx("poof",r.x+40,r.y+28);if(r.isPlayer){SFX.crash();feel("crash")}break}
+   r.stun=Math.max(8,24+pk.stunAdd-pk.crashCut);r.inv=70;r.vy=-3.5;r.vx*=.6;addFx("poof",r.x+40,r.y+28);if(r.isPlayer){SFX.crash();feel("crash")}break}
   else if(box.x<o.x+o.w&&box.x+box.w>o.x&&o.y-(box.y+box.h)>=0&&o.y-(box.y+box.h)<16){gainMeter(r,.014);if(r.isPlayer&&frame%2===0)addFx("skim",r.x+8+Math.random()*60,r.y+33+Math.random()*3)}}
  for(const gs of world.geese){if(Math.abs(gs.x-r.x)>140)continue;for(let j=0;j<3;j++){const gb={x:gs.x+j*14-10,y:gs.y+j*8-4,w:18,h:10};if(overlap(box,gb)){if(r.inv<=0){hurt(r,"snow");r.inv=40;if(r.isPlayer)tone(700,.1,"square",.05,-400)}}
    else if(!gs.seen.has(r.i)&&Math.abs(gb.x-box.x-box.w/2)<40&&(Math.abs(gb.y-box.y)<20||Math.abs(gb.y-box.y-box.h)<16)){gs.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}}
  for(const kt of world.kites){if(Math.abs(kt.x-r.x)>140)continue;const kb={x:kt.x-7,y:kt.y,w:14,h:17};if(overlap(box,kb)){if(r.inv<=0){hurt(r,"snow");r.inv=40}}else if(!kt.seen.has(r.i)&&Math.abs(kb.x-box.x-box.w/2)<45&&Math.abs(kb.y+8-box.y-17)<34){kt.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}
  const m=pk.magnet,mb={x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m};
  for(const p of world.presents){if(p.taken.has(r.i)||Math.abs(p.x-r.x)>160)continue;if(overlap(mb,{x:p.x,y:p.y-2,w:9,h:11})){p.taken.add(r.i);r.pickups=(r.pickups||0)+1;if(r.presents<pk.cap)r.presents++;r.maxSack=Math.max(r.maxSack,r.presents);if(r.isPlayer){SFX.pickup();addFx("plus",p.x,p.y-10)}}}
- for(const b of world.boxes){if(Math.abs(b.x-r.x)>100)continue;const t=b.taken[r.i];if(t!=null&&frame-t<420)continue;if(overlap(mb,{x:b.x,y:b.y,w:16,h:16})){b.taken[r.i]=frame;if(!r.item){giveItem(r);if(r.isPlayer)SFX.item()}}}
+ for(const b of world.boxes){if(Math.abs(b.x-r.x)>100)continue;const t=b.taken[r.i];if(t!=null&&frame-t<420)continue;if(overlap(mb,{x:b.x,y:b.y,w:16,h:16})){if(!r.item){b.taken[r.i]=frame;giveItem(r);if(r.isPlayer)SFX.item()}}}
  for(const tr of world.traps){if(tr.dead||(tr.owner===r&&tr.age<90))continue;if(overlap(box,{x:tr.x,y:tr.y,w:14,h:9})){tr.dead=true;hurt(r,"cake",tr.owner);addFx("poof",tr.x+7,tr.y+4);if(tr.id)ev({t:"trapDead",id:tr.id})}}
  if(inp.drop&&r.presents>0&&r.dropCd<=0){r.presents--;r.dropCd=14;const d={x:r.x+8,y:r.y+18,vx:r.vx*.5+(isBot?(Math.random()-.5)*1.1:0),vy:0,owner:r,col:theme.players[(r.i+3)%6]};world.drops.push(d);ev({t:"drop",i:r.i,x:d.x,y:d.y,vx:d.vx});if(r.isPlayer)tone(600,.08,"triangle",.05,-200)}
  if(inp.item)useItem(r);
@@ -288,7 +288,7 @@ function update(){
  else if(state==="results"){racers.forEach(stepRacer);stepWorld()}
  if(match?.online&&state!=="countdown"&&frame%STATE_EVERY===0)sendStates();
  for(const k in pressed)delete pressed[k];
- const tx=player.x-150;camX+=(tx-camX)*(state==="countdown"?.035:.07);if(shake>0)shake--;
+ const tx=player.x-150-(settings.reduceMotion?0:clamp(player.vx-2.3,0,3)*22);camX+=(tx-camX)*(state==="countdown"?.035:.07);if(shake>0)shake--;
  if(flash&&++flash.t>=flash.d)flash=null;
  for(const p of confetti){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.98;p.r+=.2;p.life--}confetti=confetti.filter(p=>p.life>0&&p.y<H+10);
 }
@@ -332,6 +332,7 @@ function render(){
  if(state==="race"&&(player.item==="coal"||player.item==="snowball")){const tg=racers.filter(o=>o!==player&&!o.finished&&o.x>player.x&&o.x-player.x<(player.item==="coal"?700:320)).sort((a,b)=>a.x-b.x)[0];
   if(tg){const sx=tg.x-camX,sy=tg.y;if(sx<W-30){const c=t%20<10?"#ff5e6a":"#ffffff",x0=sx-4,y0=sy-10,x1=sx+82,y1=sy+40;aimLine(tg);
    [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(([x,y,a,b])=>{g.R(a>0?x:x-7,b>0?y:y-1,8,2,c);g.R(a>0?x:x-1,b>0?y:y-7,2,8,c)})}}}
+ if(!settings.reduceMotion&&state==="race"){const sp=player.vx-2.5;if(sp>0){const n=Math.min(14,Math.round(sp*7));g.ctx.globalAlpha=Math.min(.55,.18+sp*.16);for(let i=0;i<n;i++){const y=(i*37+t*3)%(g.base-10)+4,x=((i*131-t*(18+sp*14))%(W+60)+W+60)%(W+60)-30;g.R(Math.round(x),Math.round(y),Math.round(10+sp*10),1,"#ffffff")}g.ctx.globalAlpha=1}}
  for(const d of world.drops)g.present(d.x-camX,d.y,d.col);
  if(world.krampus){const kr=world.krampus,kx=kr.x-camX;if(kx>-60)g.krampus(kx,kr.y,t);else if(kr.target.isPlayer&&t%20<12){g.text("!",8,clamp(kr.y+8,40,H-40),"#ff3b3b",4)}}
  for(const p of world.proj){const sx=p.x-camX;if(p.type==="coal"){g.coal(sx,p.y);g.ctx.globalAlpha=.4;g.circ(sx-6,p.y+1,2,"#444");g.ctx.globalAlpha=1}else g.snowball(sx,p.y)}
@@ -365,6 +366,7 @@ function hud(){const C=theme.c,t=frame,s=2;
  const isz=30,ix=W-isz-8,iy=6;g.OR(ix,iy,isz,isz,"#a65a38");g.R(ix+2,iy+2,isz-4,isz-4,"#4a2418");g.R(ix+2,iy+2,isz-4,1,"#7d3d2b");g.R(ix+1,iy+1,isz-2,1,"#d98a58");g.R(ix+1,iy+isz-2,isz-2,1,"#6d3d1c");for(const[cx,cy]of[[ix+1,iy+1],[ix+isz-3,iy+1],[ix+1,iy+isz-3],[ix+isz-3,iy+isz-3]])g.R(cx,cy,2,2,C.gold);
  if(player.item)g.itemIcon(player.item,ix+isz/2,iy+isz/2,t);
  if(player.item&&t%40<20)g.text("E",ix-12,iy+10,"#ffffff",2);
+ {const vx=player.vx,lit=vx>3.3?3:vx>2.8?2:vx>2.45?1:0,cx=W/2-14;for(let i=0;i<3;i++){const c=i<lit?(lit===3?"#ff9a5e":C.gold):mix(C.ol,"#ffffff",.3);for(let k=0;k<5;k++){g.R(cx+i*8+(k<3?k:4-k)*2,H-18+k*2,3,2,c)}}}
  const sy=H-24;g.grp([{e:[16,sy+7,8,7],c:C.sack}]);g.R(12,sy-1,8,2,C.gold);g.ell(19,sy+9,4,3,shade(C.sack,.8));g.text("x"+player.presents,28,sy+2,player.presents>=7?"#ff9a5e":"#ffffff",2);
  const cap=player.p.cap;for(let i=0;i<cap;i++){const f=i/cap,c=i<player.presents?(f<.35?"#3be07a":f<.7?C.gold:"#ff5e6a"):mix(C.ol,"#ffffff",.3);g.OR(56+i*7,sy+3,6,9,c)}
  if(player.tail&&state==="race"&&t%60<40)g.text("+",W/2-4,H-22,"#7fd4ff",2);
@@ -385,8 +387,12 @@ export function menuScene(){state="menu";match=null;tutorial=false;trackLen=TRAC
  racers=[0,1,2].map(i=>makeRacer(i,{char:i}));player=racers[0];player.isPlayer=true}
 
 let acc=0,last=performance.now();
-function tick(now){acc+=Math.min(250,now-last);last=now;
+// pause only freezes offline races (practice, tutorial): in an online race everyone keeps running
+let paused=false;
+export function setPaused(on){paused=!!on&&!!match&&!match.online&&state!=="menu"}
+function tick(now){if(paused){last=now;acc=0;return}acc+=Math.min(250,now-last);last=now;
  while(acc>=1000/60){if(state==="menu"){frame++;racers.forEach(r=>{r.x+=2.8;r.y=r.bot.targetY+Math.sin(frame/30+r.i)*20});camX=player.x-140}else update();acc-=1000/60}}
 function loop(now){try{tick(now);render()}catch(e){console.error(e)}requestAnimationFrame(loop)}
 // Browsers pause rAF in hidden tabs; keep an online race (and the host's bots) ticking anyway.
 setInterval(()=>{if(document.hidden&&match?.online&&state!=="menu")tick(performance.now())},100);
+
