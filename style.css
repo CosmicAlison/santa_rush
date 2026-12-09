@@ -290,3 +290,6 @@ body[data-tut] #exitbtn{display:none!important}
 .tipline{font-size:clamp(12px,1.5vw,19px);line-height:1.45;padding:2px 100px 0 0;text-align:left}
 #tip{animation:tipglow 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#keyflash .cap{animation:none}}
+/* keep the prompt text clear of the skip button */
+.tipline{padding-right:min(190px,30%)}
+#tipskip{white-space:nowrap}

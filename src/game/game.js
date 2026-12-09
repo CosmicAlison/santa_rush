@@ -228,6 +228,7 @@ function stepRacer(r){
  for(const gs of world.geese){if(Math.abs(gs.x-r.x)>140)continue;for(let j=0;j<3;j++){const gb={x:gs.x+j*14-10,y:gs.y+j*8-4,w:18,h:10};if(overlap(box,gb)){if(r.inv<=0){hurt(r,"snow");r.inv=40;if(r.isPlayer)tone(700,.1,"square",.05,-400)}}
    else if(!gs.seen.has(r.i)&&Math.abs(gb.x-box.x-box.w/2)<40&&(Math.abs(gb.y-box.y)<20||Math.abs(gb.y-box.y-box.h)<16)){gs.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}}
  for(const kt of world.kites){if(Math.abs(kt.x-r.x)>140)continue;const kb={x:kt.x-7,y:kt.y,w:14,h:17};if(overlap(box,kb)){if(r.inv<=0){hurt(r,"snow");r.inv=40}}else if(!kt.seen.has(r.i)&&Math.abs(kb.x-box.x-box.w/2)<45&&Math.abs(kb.y+8-box.y-17)<34){kt.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}
+ if(tutorial&&r.isPlayer&&r.stun<=0)r.inv=0; // tutorial invulnerability must not make the sprite blink
  const m=pk.magnet,mb={x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m};
  for(const p of world.presents){if(p.taken.has(r.i)||Math.abs(p.x-r.x)>160)continue;if(overlap(mb,{x:p.x,y:p.y-2,w:9,h:11})){p.taken.add(r.i);r.pickups=(r.pickups||0)+1;if(r.presents<pk.cap)r.presents++;r.maxSack=Math.max(r.maxSack,r.presents);if(r.isPlayer){SFX.pickup();addFx("plus",p.x,p.y-10)}}}
  for(const b of world.boxes){if(Math.abs(b.x-r.x)>100)continue;const t=b.taken[r.i];if(t!=null&&frame-t<420)continue;if(overlap(mb,{x:b.x,y:b.y,w:16,h:16})){if(!r.item){b.taken[r.i]=frame;giveItem(r);if(r.isPlayer)SFX.item()}}}
