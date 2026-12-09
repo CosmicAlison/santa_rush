@@ -310,3 +310,6 @@ body[data-tut] #exitbtn{display:none!important}
 .chip{background:linear-gradient(#ffffff,#f3e6cf)!important;color:var(--wd)!important;border:3px solid var(--wd)!important;box-shadow:0 3px 0 rgba(42,20,16,.55)}
 .chip:hover{background:linear-gradient(#ffffff,#ffe9b8)!important}
 .chip small{opacity:.8;color:var(--wm)}
+/* chips: crisp readable font instead of tiny pixel text */
+.chip{font:800 clamp(13px,1.5vw,16px) Nunito,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0;padding:8px 14px!important;color:#2a1410!important}
+.chip small{font:700 .85em Nunito,system-ui,sans-serif;color:#8f4a34;opacity:1;text-transform:none}
