@@ -15,6 +15,7 @@ import { themed, randomBiome } from "../core/biomes.js";
 
 export const W=480,H=270,TRACK=13500;
 let trackLen=TRACK,tutorial=false;
+const BOT_CHASE=40,BOT_MISS=.3; // bots chase ~40% of presents and miss ~30% of those they touch: their haul lands around 10 to 12, below a decent human
 const STATE_EVERY=4; // send racer states every 4 frames (15 Hz)
 
 let cv,ctx,hooks={};
@@ -107,7 +108,7 @@ export function netIn(from,d){if(!match||!racers.length)return;
  if(d.k==="s"){for(const a of d.s){const r=racers[a[0]];if(!r||r.local)continue;const[,x,y,vx,vy,pr,f,del,hits,ff,ms]=a;
    if(!r.net)r.net={};Object.assign(r.net,{x,y,vx,vy});if(Math.abs(r.x-x)>300){r.x=x;r.y=y}
    r.vx=vx;r.vy=vy;r.presents=pr;r.shield=!!(f&1);r.stun=f&2?1:0;r.boost=f&4?1:0;r.slow=f&8?1:0;r.inv=f&16?1:0;r.draft=!!(f&32);
-   r.delivered=del;r.hitsLanded=hits;r.maxSack=ms;if(f&64&&!r.finished){r.finished=true;r.finishFrame=ff}}}
+   if(!r.locked){r.delivered=del;r.hitsLanded=hits;r.maxSack=ms;if(f&64&&!r.finished){r.finished=true;r.finishFrame=ff}}}}
  else if(d.k==="e")applyEvent(d.e)}
 function applyEvent(e){const R=i=>racers[i];
  switch(e.t){
@@ -120,6 +121,8 @@ function applyEvent(e){const R=i=>racers[i];
    if(tg.shield)tg.shield=false;else{const n=Math.min(e.n,tg.presents);tg.presents-=n;if(n)addFx("lose",tg.x+10,tg.y+10)}break}
   case"krampus":{const tg=R(e.tg);world.krampus={x:e.x,y:tg.y,target:tg,owner:R(e.i),life:720};if(tg.isPlayer)tone(110,.6,"sawtooth",.08,-40);break}
   case"krampusEnd":if(world.krampus){addFx("poof",world.krampus.x+25,world.krampus.y+15);world.krampus=null}break;
+  case"fin":{const r=R(e.i);if(!r||r.local)break;r.finished=true;r.finishFrame=e.ff;r.delivered=e.del;r.hitsLanded=e.hits;r.maxSack=e.ms;r.locked=true;break}
+  case"final":world.final=e.pl;break; // host-decided finishing order, so everyone sees the same results
   case"credit":{const r=R(e.i);if(r?.local)landed(r,R(e.v));break}
  }}
 
@@ -168,17 +171,17 @@ function botInput(r){const b=r.bot,inp={};
  let ty=b.pref==="high"?44:b.pref==="mid"?105:175;
  // Bots look less far ahead than a perfect driver, so they clip the odd roof or chimney.
  const look=Math.round(150+(b.skill-.8)*800),ahead=obstaclesNear(r.x,r.x+look);for(const o of ahead)if(o.x<r.x+look&&o.x+o.w>r.x)ty=Math.min(ty,o.y-44);
- if(b.pref!=="high")for(const p of world.presents){if(p.x<r.x+40||p.x>r.x+240||p.taken.has(r.i))continue;if(Math.abs(p.y-(r.y+15))<70){const want=p.y-14;let ok=true;for(const o of ahead)if(o.x<p.x+20&&o.x+o.w>r.x&&want+40>o.y)ok=false;if(ok)ty=want;break}}
+ if(b.pref!=="high")for(const p of world.presents){if(p.x<r.x+40||p.x>r.x+240||p.taken.has(r.i))continue;if((p.id*7+r.i*13)%100>=BOT_CHASE)continue;if(Math.abs(p.y-(r.y+15))<70){const want=p.y-14;let ok=true;for(const o of ahead)if(o.x<p.x+20&&o.x+o.w>r.x&&want+40>o.y)ok=false;if(ok)ty=want;break}}
  for(const gs of world.geese){const gx=gs.x;if(gx>r.x+30&&gx<r.x+280){for(let j=0;j<3;j++){const gy=gs.y+j*8;if(Math.abs(gy-(r.y+16))<34)ty=gy>r.y+16?Math.min(ty,gy-50):Math.max(ty,gy+24)}}}
  for(const kt of world.kites){if(kt.x>r.x+30&&kt.x<r.x+260&&Math.abs(kt.y+9-(r.y+16))<36)ty=kt.y+9>r.y+16?Math.min(ty,kt.y-46):Math.max(ty,kt.y+30)}
  b.targetY=clamp(ty,30,g.base-38);
  if(r.y>b.targetY+4)inp.up=true;else if(r.y<b.targetY-4)inp.down=true;
  // Not flat-out all race: bots ease off in short spells, and more when they lead the humans
  // by a lot (gentle rubber band so a decent run can still catch them).
- const humans=racers.filter(o=>o.human&&!o.finished),lead=humans.length?r.x-Math.max(...humans.map(o=>o.x)):0;
+ const humans=racers.filter(o=>o.human&&!o.finished&&!(o.isPlayer&&away)),lead=humans.length?r.x-Math.max(...humans.map(o=>o.x)):0;
  if(b.coast>0)b.coast--;else if(Math.random()<(lead>350?.02:.006))b.coast=40+Math.random()*80;
  inp.acc=lead<-500||b.coast<=0;
- if(r.presents>0&&r.dropCd<=0){const pd=predictDrop(r);if(pd.chim&&Math.random()<.07)inp.drop=true}
+ if(r.presents>0&&r.dropCd<=0){const pd=predictDrop(r);if(pd.chim&&Math.random()<.05)inp.drop=true}
  if(r.item){b.itemT++;const ahead2=racers.filter(o=>o!==r&&!o.finished&&o.x>r.x&&o.x-r.x<450);
   if(r.item==="coal"&&ahead2.length)inp.item=true;
   else if(r.item==="krampus")inp.item=b.itemT>20;
@@ -196,14 +199,15 @@ function stepRemote(r){const n=r.net;if(!n)return;n.x+=n.vx;n.y+=n.vy*.5;r.x+=(n
 function stepRacer(r){
  if(!r.local)return stepRemote(r);
  if(r.finished){r.vx+=(2-r.vx)*.05;r.x+=r.vx;r.vy*=.9;r.y+=r.vy;return}
- const inp=r.isPlayer&&!trailer&&!away?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
+ const auto=!(r.isPlayer&&!trailer&&!away); // bot, or the player's sleigh on autopilot while the tab is away
+ const inp=!auto?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
  if(tutorial&&r.isPlayer){if(tutStop&&r.x<tutStop.x-1)inp.drop=false;const al=hooks.tutAllow?.()||[];for(const k of["up","down","acc","brake","drop","item","jingle"])if(!al.includes(k))inp[k]=false}
- const isBot=!r.human;
- let target=isBot?2.3*r.bot.skill:2.3;
- if(inp.acc)target=isBot?3.0*r.bot.skill:3.7;if(inp.brake)target=1.3;
+ const isBot=!r.human||auto,sk=r.bot.skill*(r.human?.62:1); // an away human flies slower than a bot: leaving the tab open must never win
+ let target=isBot?2.3*sk:2.3;
+ if(inp.acc)target=isBot?3.0*sk:3.7;if(inp.brake)target=1.3;
  if(tutorial&&r.isPlayer){target=inp.acc?3.0:0;if(!inp.acc)r.vx*=.5;if(r.vx<.05&&!inp.acc)r.vx=0} // tutorial: the sleigh only moves while forward is held
  // keep bots near the humans: bots far ahead ease off, bots far behind catch up
- if(isBot){const hs=racers.filter(o=>o.human&&!o.finished);if(hs.length){const ref=hs.reduce((s,o)=>s+o.x,0)/hs.length,gap=ref-r.x;if(gap>300)target+=Math.min(.8,(gap-300)/500);else if(gap<-300)target-=Math.min(.9,(-gap-300)/450)}}
+ if(isBot){const hs=racers.filter(o=>o.human&&!o.finished&&!(o.isPlayer&&away));if(hs.length){const ref=hs.reduce((s,o)=>s+o.x,0)/hs.length,gap=ref-r.x;if(gap>300)target+=Math.min(.8,(gap-300)/500);else if(gap<-300)target-=Math.min(.9,(-gap-300)/450)}}
  // comeback tailwind for humans trailing the leader
  if(!isBot){const lead=Math.max(...racers.map(o=>o.x));r.tail=lead-r.x>400;if(r.tail)target+=Math.min(.45,(lead-r.x-400)/900)}
  const pk=r.p;
@@ -234,14 +238,14 @@ function stepRacer(r){
  for(const kt of world.kites){if(Math.abs(kt.x-r.x)>140)continue;const kb={x:kt.x-7,y:kt.y,w:14,h:17};if(overlap(box,kb)){if(r.inv<=0){hurt(r,"snow");r.inv=40}}else if(!kt.seen.has(r.i)&&Math.abs(kb.x-box.x-box.w/2)<45&&Math.abs(kb.y+8-box.y-17)<34){kt.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}
  if(tutorial&&r.isPlayer&&r.stun<=0)r.inv=0; // tutorial invulnerability must not make the sprite blink
  const m=pk.magnet,mb={x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m};
- for(const p of world.presents){if(p.taken.has(r.i)||Math.abs(p.x-r.x)>160)continue;if(overlap(mb,{x:p.x-1,y:p.y-3,w:15,h:17})){p.taken.add(r.i);r.pickups=(r.pickups||0)+1;if(r.presents<pk.cap)r.presents++;r.maxSack=Math.max(r.maxSack,r.presents);if(r.isPlayer){SFX.pickup();addFx("plus",p.x,p.y-10)}}}
+ for(const p of world.presents){if(p.taken.has(r.i)||Math.abs(p.x-r.x)>160)continue;if(overlap(mb,{x:p.x-1,y:p.y-3,w:15,h:17})){p.taken.add(r.i);if(auto&&Math.random()<(r.human?.6:BOT_MISS))continue;r.pickups=(r.pickups||0)+1;if(r.presents<pk.cap)r.presents++;r.maxSack=Math.max(r.maxSack,r.presents);if(r.isPlayer){SFX.pickup();addFx("plus",p.x,p.y-10)}}}
  for(const b of world.boxes){if(Math.abs(b.x-r.x)>100)continue;const t=b.taken[r.i];if(t!=null&&frame-t<420)continue;if(overlap(mb,{x:b.x,y:b.y,w:16,h:16})){if(!r.item){b.taken[r.i]=frame;giveItem(r);if(r.isPlayer)SFX.item()}}}
  for(const tr of world.traps){if(tr.dead||(tr.owner===r&&tr.age<90))continue;if(overlap(box,{x:tr.x,y:tr.y,w:14,h:9})){tr.dead=true;hurt(r,"cake",tr.owner);addFx("poof",tr.x+7,tr.y+4);if(tr.id)ev({t:"trapDead",id:tr.id})}}
  if(inp.drop&&r.presents>0&&r.dropCd<=0){r.presents--;r.dropCd=14;const d={x:r.x+8,y:r.y+18,vx:r.vx*.5+(isBot?(Math.random()-.5)*1.1:0),vy:0,owner:r,col:theme.players[(r.i+3)%6]};world.drops.push(d);ev({t:"drop",i:r.i,x:d.x,y:d.y,vx:d.vx});if(r.isPlayer)tone(600,.08,"triangle",.05,-200)}
  if(inp.item)useItem(r);
- if(r.volley>0&&frame%7===0){r.volley--;const p={type:"snow",x:r.x+70,y:r.y+14,vx:r.vx+5.5,vy:0,owner:r,life:80};world.proj.push(p);ev({t:"proj",type:"snow",i:r.i,x:p.x,y:p.y,vx:p.vx,vy:0});if(r.isPlayer)tone(900,.05,"square",.04,-300)}
+ if(r.volley>0&&frame%7===0){r.volley--;const stg=racers.filter(o=>o!==r&&!o.finished&&o.x>r.x&&o.x-r.x<450).sort((a,b)=>Math.abs(a.y-r.y)-Math.abs(b.y-r.y))[0];const p={type:"snow",x:r.x+70,y:r.y+14,vx:r.vx+5.5,vy:0,owner:r,target:stg,life:80};world.proj.push(p);ev({t:"proj",type:"snow",i:r.i,x:p.x,y:p.y,vx:p.vx,vy:0,tg:stg?.i});if(r.isPlayer)tone(900,.05,"square",.04,-300)}
  if(inp.jingle&&r.meter>=1){r.meter=0;r.jingles=(r.jingles||0)+1;r.boost=Math.max(r.boost,150);r.bell=150;if(r.isPlayer){SFX.jingle();feel("bell")}}
- if(r.x+46>=trackLen){r.finished=true;r.finishFrame=frame;if(r.isPlayer){SFX.finish();burstConfetti();hooks.onPlayerFinish?.()}}
+ if(r.x+46>=trackLen){r.finished=true;r.finishFrame=frame;r.locked=true;if(match?.online)ev({t:"fin",i:r.i,del:r.delivered,hits:r.hitsLanded,ms:r.maxSack,ff:frame});if(r.isPlayer){SFX.finish();burstConfetti();hooks.onPlayerFinish?.()}}
 }
 
 function stepWorld(){
@@ -254,12 +258,13 @@ function stepWorld(){
   for(const h of world.houses){if(h.x>d.x+40)break;if(h.x+h.w<d.x-40)continue;
    if(h.chim!=null){const cx=h.x+h.chim,ct=h.top-g.CH-3;if(d.x+4>=cx-gz&&d.x+4<=cx+g.CW+gz&&d.y+9>=ct&&d.y+9<=ct+20){d.dead=true;
      if(h.wish&&!h.done.has(o.i)){h.done.add(o.i);addFx("sparkle",cx+g.CW/2,ct);addFx("plus1",cx+g.CW/2-6,ct-14);
-      if(o.local&&!d.ghost){o.delivered++;o.boost=Math.max(o.boost,25);gainMeter(o,.25,o.x+38,o.y-8);if(o.isPlayer){SFX.deliver();feel("deliver")}}}
+      if(o.local&&!d.ghost){if(!o.finished)o.delivered++;o.boost=Math.max(o.boost,25);gainMeter(o,.25,o.x+38,o.y-8);if(o.isPlayer){SFX.deliver();feel("deliver")}}}
      else{addFx("poof",cx+g.CW/2,ct);if(o.isPlayer)tone(300,.12,"triangle",.05,-120)}break}}
    if(d.x+4>=h.x-3&&d.x+4<=h.x+h.w+3&&d.y+9>=h.top-g.ST){d.dead=true;addFx("poof",d.x+4,h.top-g.ST);break}}
   if(d.y+9>=g.base){d.dead=true;addFx("poof",d.x+4,g.base)}}
  world.drops=world.drops.filter(d=>!d.dead);
- for(const p of world.proj){p.life--;if(p.type==="coal"){if(p.target&&!p.target.finished){const ty=p.target.y+16;p.vy+=clamp((ty-p.y)*.01,-.25,.25);p.vx=Math.max(p.vx,p.target.vx+3)}else p.vy+=.06;p.vy=clamp(p.vy,-3,3)}
+ for(const p of world.proj){p.life--;if(p.type==="coal"){if(p.target&&!p.target.finished){const ty=p.target.y+16;const[hk,hc]=homing(p.owner);p.vy+=clamp((ty-p.y)*hk,-hc,hc);p.vx=Math.max(p.vx,p.target.vx+3)}else p.vy+=.06;p.vy=clamp(p.vy,-3,3)}
+  else if(p.target&&!p.target.finished&&p.owner?.human){p.vy+=clamp((p.target.y+16-p.y)*.008,-.18,.18);p.vy=clamp(p.vy,-2,2)} // a player's snowballs curve gently toward the racer they were aimed at
   p.x+=p.vx;p.y+=p.vy;
   for(const r of racers){if(r===p.owner||r.finished)continue;if(overlap(hb(r),{x:p.x-3,y:p.y-3,w:7,h:7})){p.life=0;hurt(r,p.type==="coal"?"coal":"snow",p.owner);addFx("poof",p.x,p.y);break}}
   for(const o of obstaclesNear(p.x-4,p.x+4))if(overlap(o,{x:p.x-2,y:p.y-2,w:4,h:4})){p.life=0;addFx("poof",p.x,p.y)}}
@@ -273,7 +278,9 @@ function stepWorld(){
 }
 
 function finishRace(){state="results";
- const ranked=racers.slice().sort((a,b)=>rankOf(a)-rankOf(b));ranked.forEach((r,j)=>r.place=j+1);
+ if(world.final){for(const[i,p]of world.final){if(racers[i])racers[i].place=p}}
+ if(!world.final){const ranked=racers.slice().sort((a,b)=>rankOf(a)-rankOf(b));ranked.forEach((r,j)=>r.place=j+1);
+  if(match?.online&&match.myPeer===match.hostPeer)ev({t:"final",pl:racers.map(r=>[r.i,r.place])})}
  const pts=[10,5,2,0];
  const rows=racers.map(r=>({name:r.name,col:r.col,you:r.isPlayer,human:r.human,place:r.place,delivered:r.delivered,pts:(pts[r.place-1]??0)+Math.floor(r.delivered/2),r})).sort((a,b)=>b.pts-a.pts||a.place-b.place);
  const best=f=>racers.slice().sort((a,b)=>f(b)-f(a))[0];
@@ -292,7 +299,10 @@ function update(){
   if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d"),brake:down("arrowleft","a"),up:down("arrowup","w"),down:down("arrowdown","s"),parked:!!tutStop&&player.x>=tutStop.x-1});
   if(state==="race"&&player.finished){state="post";world.postT=0}
   if(state==="post"){world.postT++;const humansDone=racers.every(r=>r.finished||!r.human);
-   if(racers.every(r=>r.finished)||(humansDone&&world.postT>240)||world.postT>(match?.online?1200:240))finishRace()}}
+   const due=racers.every(r=>r.finished)||(humansDone&&world.postT>240)||world.postT>(match?.online?1200:240);
+   // online guests wait for the host's final order (host's own limit is 1200 frames; ours is a little longer)
+   const guest=match?.online&&match.myPeer!==match.hostPeer;
+   if(due&&(!guest||world.final||world.postT>1500))finishRace()}}
  else if(state==="results"){racers.forEach(stepRacer);stepWorld()}
  if(match?.online&&state!=="countdown"&&frame%STATE_EVERY===0)sendStates();
  for(const k in pressed)delete pressed[k];
@@ -304,10 +314,12 @@ function update(){
 // ---- rendering ----
 // Red dotted path of the throw: coal is simulated with the same homing physics as the real projectile
 // (so the dots follow the curve it will take); snowballs fly straight ahead.
-function aimLine(tg){
+// Homing strength: a human's coal tracks well; bots' tracks loosely so they don't chase you around the screen.
+const homing=o=>o&&o.human?[.014,.3]:[.005,.12];
+function aimLine(tg){const[hk,hc]=homing(player);
  g.ctx.globalAlpha=.9;
  if(player.item==="coal"){let x=player.x+60,y=player.y+10,vx=player.vx+4,vy=-2;
-  for(let k=1;k<=170;k++){const tx=tg.x+tg.vx*k,ty=tg.y+16;vy=clamp(vy+clamp((ty-y)*.01,-.25,.25),-3,3);vx=Math.max(vx,tg.vx+3);x+=vx;y+=vy;
+  for(let k=1;k<=170;k++){const tx=tg.x+tg.vx*k,ty=tg.y+16;vy=clamp(vy+clamp((ty-y)*hk,-hc,hc),-3,3);vx=Math.max(vx,tg.vx+3);x+=vx;y+=vy;
    if(k%4===0&&x-camX<W)g.R(Math.round(x-camX),Math.round(y),2,2,"#ff5e6a");
    if(Math.abs(x-(tx+38))<30&&Math.abs(y-ty)<22)break}}
  else dots(player.x+70-camX,player.y+14,Math.min(W,player.x+70+(player.vx+5.5)*80-camX),player.y+14,"#ff5e6a",.9);
