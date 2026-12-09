@@ -9,7 +9,9 @@ import { PAINTS, TRAILS, cosmeticUnlocked, myCosmetics, achProgress } from "../c
 
 let returnTo = "start";
 export const shopOpen = () => !$("shop").hidden;
-export function openShop(from) { returnTo = from; show(from, false); show("shop", true); renderShop(); }
+let focus = null;
+// focus = { id }: scroll that item into view and make its buy/upgrade button bounce
+export function openShop(from, f) { returnTo = from; focus = f || null; show(from, false); show("shop", true); renderShop(); }
 export function closeShop() { show("shop", false); show(returnTo, true); }
 
 function renderShop() {
@@ -40,6 +42,17 @@ function renderShop() {
   });
   card.querySelectorAll("button[data-cos]").forEach((b) => b.onclick = () => { pr.cos[b.dataset.cos] = b.dataset.id; saveProfile(); renderShop(); });
   $("shopback").onclick = closeShop;
+  if (focus) {
+    const b = card.querySelector(`button[data-id="${focus.id}"][data-a="buy"]:not([disabled]), button[data-id="${focus.id}"][data-a="up"]:not([disabled])`);
+    if (b) {
+      const item = b.closest(".item"); b.classList.add("bounce"); item?.classList.add("spot");
+      // bring the suggested upgrade into the middle of the visible area (instant, after layout settles)
+      let sc = item; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      const place = () => { if (!sc || !item) return; const a = item.getBoundingClientRect(), c = sc.getBoundingClientRect(); sc.scrollTop += a.top - c.top - (c.height - a.height) / 2; };
+      place(); requestAnimationFrame(place); setTimeout(place, 150); setTimeout(place, 500);
+    }
+    focus = null;
+  }
 }
 
 // Cosmetics: paint jobs and boost trails. Unlocked by level or Advent doors; looks only, no stats.

@@ -14,7 +14,8 @@ const STEPS = [
     start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.brake) c.n++; return c.n > 12; } },
   { text: `A gift! Hold <kbd>→</kbd> and fly into it.`, keys: [["→", "D"]], allow: ["acc", "up", "down", "brake"], assist: "gift",
     start: (p, c) => { c.n = p.pickups || 0; }, done: (p, c) => (p.pickups || 0) > c.n },
-  { text: `Fly over the chimney and press <kbd>Space</kbd> to drop the gift. The dotted line turns <b style="color:#3be07a">green</b> when it will land.`, keys: [["SPACE"]], allow: ["acc", "up", "down", "brake", "drop"], assist: "chimney",
+  { text: `Hold <kbd>→</kbd> to fly to the chimney. The sleigh will stop right over it.`, keys: [["→", "D"]],
+    swap: { when: (k) => k.parked, text: `Perfect! Now press <kbd>Space</kbd> to drop the gift down the chimney. The dotted line is <b style="color:#3be07a">green</b> because it will land.`, keys: [["SPACE"]] }, allow: ["acc", "up", "down", "brake", "drop"], assist: "chimney",
     start: (p, c) => { c.n = p.delivered; }, done: (p, c) => p.delivered > c.n, after: "Delivered! Deliveries score points." },
   { text: `Press <kbd>E</kbd> to throw coal at your rival. The <b style="color:#ff5e6a">red dotted line</b> shows where it goes.`, keys: [["E", "Z"]], allow: ["acc", "up", "down", "brake", "drop", "item"],
     start: (p, c) => { c.n = p.itemsUsed || 0; if (!p.item) p.item = "coal"; }, done: (p, c) => (p.itemsUsed || 0) > c.n },
@@ -43,6 +44,7 @@ export class Tutorial {
     if (this.gap > 0) { if (--this.gap === 0) this.#next(player); return; }
     if (s.button) { $("tipgo").disabled = false; if (this.clicked) this.finish(); return; }
     if (s.assist && ++this.n % 20 === 0) this.assist(s.assist);
+    if (s.swap && !this.swapped && s.swap.when(keys)) { this.swapped = true; $("tiptext").innerHTML = `<div class="tipline">${s.swap.text}</div>`; this.#keys(s.swap.keys); }
     if (s.done(player, this.ctx, keys)) {
       $("tiptext").innerHTML = `<div class="tipline">✅ ${s.after || "Nice!"}</div>`;
       $("tip").classList.add("ok"); show("keyflash", false);
@@ -57,10 +59,12 @@ export class Tutorial {
     $("tipstep").textContent = s.finale ? "ALMOST THERE" : `STEP ${this.i + 1} / ${STEPS.length - 1}`;
     $("tiptext").innerHTML = `<div class="tipline">${s.text}</div>` + (s.button ? `<button id="tipgo" disabled>${s.button}</button>` : "");
     if (s.button) $("tipgo").onclick = () => { this.clicked = true; };
-    const box = $("keyflash");
-    box.innerHTML = s.keys.map((grp) => grp.map((k) => `<span class="cap${k.length > 2 ? " wide" : ""}">${k}</span>`).join('<i>or</i>')).join("");
-    show("keyflash", s.keys.length > 0);
+    this.swapped = false; this.#keys(s.keys);
     if (player) { s.start?.(player, this.ctx); if (s.assist) this.assist(s.assist); this.pending = false; } else this.pending = true;
+  }
+  #keys(keys) {
+    $("keyflash").innerHTML = keys.map((grp) => grp.map((k) => `<span class="cap${k.length > 2 ? " wide" : ""}">${k}</span>`).join('<i>or</i>')).join("");
+    show("keyflash", keys.length > 0);
   }
   // first step's start() needs the player: it arrives with the first tick
   prime(player) { if (this.pending) { const s = STEPS[this.i]; s.start?.(player, this.ctx); if (s.assist) this.assist(s.assist); this.pending = false; } }

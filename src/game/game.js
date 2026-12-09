@@ -27,6 +27,8 @@ function burstConfetti(){if(settings.reduceMotion)return;const cols=["#ff4d5e","
 let match=null; // {online, myPeer, hostPeer, net}
 const keys={},pressed={};
 export const getState=()=>state;
+// small read-only view for on-screen hints
+export const hintInfo=()=>match&&player&&state==="race"?{item:player.item,ahead:racers.some(r=>r!==player&&!r.finished&&r.x>player.x+20&&r.x<player.x+300&&Math.abs(r.y-player.y)<100)}:null;
 export const isOnline=()=>!!match?.online;
 
 export function initGame(canvas,h){cv=canvas;ctx=cv.getContext("2d");hooks=h||{};
@@ -84,7 +86,7 @@ export function startMatch(cfg){trailer=!!cfg.trailer;
  player=racers.find(r=>r.isPlayer)||racers[0];
  const order=cfg.order||racers.map((_,j)=>j);racers.forEach((r,j)=>{r.y=50+order[j]*55;r.bot.targetY=r.y;if(r.net)r.net.y=r.y});
  state="countdown";frame=0;camX=settings.reduceMotion?0:900;
- if(tutorial){state="race";frame=220;player.presents=0;player.maxSack=0}
+ if(tutorial){state="race";frame=220;player.presents=0;player.maxSack=0;tutStop=null;tutHouse=null}
  if(trailer){state="race";frame=220;player.bot.skill=1;player.presents=4}
  hooks.onBanner?.(theme.biomeName+" · "+theme.name);
 }
@@ -195,7 +197,7 @@ function stepRacer(r){
  if(!r.local)return stepRemote(r);
  if(r.finished){r.vx+=(2-r.vx)*.05;r.x+=r.vx;r.vy*=.9;r.y+=r.vy;return}
  const inp=r.isPlayer&&!trailer&&!away?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
- if(tutorial&&r.isPlayer){const al=hooks.tutAllow?.()||[];for(const k of["up","down","acc","brake","drop","item","jingle"])if(!al.includes(k))inp[k]=false}
+ if(tutorial&&r.isPlayer){if(tutStop&&r.x<tutStop.x-1)inp.drop=false;const al=hooks.tutAllow?.()||[];for(const k of["up","down","acc","brake","drop","item","jingle"])if(!al.includes(k))inp[k]=false}
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
  if(inp.acc)target=isBot?3.0*r.bot.skill:3.7;if(inp.brake)target=1.3;
@@ -216,6 +218,7 @@ function stepRacer(r){
  const w=r.presents;
  if(r.stun<=0){if(inp.up)r.vy-=Math.max(.12,.34-w*.026*pk.weight)*pk.climb;if(inp.down)r.vy+=.3}
  r.vy+=.02+pk.sinkAdd+w*.012*pk.weight;r.vy*=pk.drift;r.vy=clamp(r.vy,-2.6,2.6);
+ if(tutorial&&r.isPlayer&&tutStop&&r.presents>0&&r.x>=tutStop.x){r.x=tutStop.x;r.vx=0;r.y=Math.min(r.y,tutStop.y)} // parked over the chimney until the present is dropped
  if(tutorial&&r.isPlayer){r.inv=Math.max(r.inv,2);if(!inp.up&&!inp.down)r.vy*=.5} // tutorial: no crashes, no drifting
  r.x+=r.vx;r.y+=r.vy;
  if(r.y<28){r.y=28;r.vy=0}if(r.y>g.base-36){r.y=g.base-36;r.vy=0}
@@ -230,7 +233,7 @@ function stepRacer(r){
  for(const kt of world.kites){if(Math.abs(kt.x-r.x)>140)continue;const kb={x:kt.x-7,y:kt.y,w:14,h:17};if(overlap(box,kb)){if(r.inv<=0){hurt(r,"snow");r.inv=40}}else if(!kt.seen.has(r.i)&&Math.abs(kb.x-box.x-box.w/2)<45&&Math.abs(kb.y+8-box.y-17)<34){kt.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}
  if(tutorial&&r.isPlayer&&r.stun<=0)r.inv=0; // tutorial invulnerability must not make the sprite blink
  const m=pk.magnet,mb={x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m};
- for(const p of world.presents){if(p.taken.has(r.i)||Math.abs(p.x-r.x)>160)continue;if(overlap(mb,{x:p.x,y:p.y-2,w:9,h:11})){p.taken.add(r.i);r.pickups=(r.pickups||0)+1;if(r.presents<pk.cap)r.presents++;r.maxSack=Math.max(r.maxSack,r.presents);if(r.isPlayer){SFX.pickup();addFx("plus",p.x,p.y-10)}}}
+ for(const p of world.presents){if(p.taken.has(r.i)||Math.abs(p.x-r.x)>160)continue;if(overlap(mb,{x:p.x-1,y:p.y-3,w:15,h:17})){p.taken.add(r.i);r.pickups=(r.pickups||0)+1;if(r.presents<pk.cap)r.presents++;r.maxSack=Math.max(r.maxSack,r.presents);if(r.isPlayer){SFX.pickup();addFx("plus",p.x,p.y-10)}}}
  for(const b of world.boxes){if(Math.abs(b.x-r.x)>100)continue;const t=b.taken[r.i];if(t!=null&&frame-t<420)continue;if(overlap(mb,{x:b.x,y:b.y,w:16,h:16})){if(!r.item){b.taken[r.i]=frame;giveItem(r);if(r.isPlayer)SFX.item()}}}
  for(const tr of world.traps){if(tr.dead||(tr.owner===r&&tr.age<90))continue;if(overlap(box,{x:tr.x,y:tr.y,w:14,h:9})){tr.dead=true;hurt(r,"cake",tr.owner);addFx("poof",tr.x+7,tr.y+4);if(tr.id)ev({t:"trapDead",id:tr.id})}}
  if(inp.drop&&r.presents>0&&r.dropCd<=0){r.presents--;r.dropCd=14;const d={x:r.x+8,y:r.y+18,vx:r.vx*.5+(isBot?(Math.random()-.5)*1.1:0),vy:0,owner:r,col:theme.players[(r.i+3)%6]};world.drops.push(d);ev({t:"drop",i:r.i,x:d.x,y:d.y,vx:d.vx});if(r.isPlayer)tone(600,.08,"triangle",.05,-200)}
@@ -285,7 +288,7 @@ function update(){
  frame++;
  if(state==="countdown"){if(frame%60===1&&frame<180)SFX.count();if(frame===180){SFX.go();state="race";frame=180;hooks.onRaceStart?.()}racers.forEach(r=>{r.y+=Math.sin(frame/10+r.i)*.2;if(r.net)r.net.y=r.y});}
  else if(state==="race"||state==="post"){racers.forEach(stepRacer);stepWorld();
-  if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d"),brake:down("arrowleft","a"),up:down("arrowup","w"),down:down("arrowdown","s")});
+  if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d"),brake:down("arrowleft","a"),up:down("arrowup","w"),down:down("arrowdown","s"),parked:!!tutStop&&player.x>=tutStop.x-1});
   if(state==="race"&&player.finished){state="post";world.postT=0}
   if(state==="post"){world.postT++;const humansDone=racers.every(r=>r.finished||!r.human);
    if(racers.every(r=>r.finished)||(humansDone&&world.postT>240)||world.postT>(match?.online?1200:240))finishRace()}}
@@ -320,7 +323,7 @@ function render(){
  const fx=trackLen-camX;if(fx>-10&&fx<W+10){for(let y=28;y<g.base;y+=4)for(let i=0;i<2;i++)g.R(fx+i*4,y,4,4,((y/4|0)+i)%2?C.ol:"#ffffff");g.R(fx-2,26,12,2,C.ol)}
  for(const kt of world.kites){const sx=kt.x-camX;if(sx<-30||sx>W+30)continue;g.kite(sx,kt.y,t,kt.col);const ry=world.roofAt(kt.x);g.ctx.globalAlpha=.6;g.line(sx,kt.y+17,sx-30,ry,C.ol);g.ctx.globalAlpha=1}
  const me=player.i;
- for(const p of world.presents){const sx=p.x-camX;if(sx<-20||sx>W+20||p.taken.has(me))continue;const b=Math.round(Math.sin(t/10+p.id)*2);g.present(sx,p.y+b,theme.players[(p.id+1)%6]);if((t+p.id*7)%60<4){g.P(sx+1,p.y+b+1,"#ffffff");g.P(sx+7,p.y+b+6,"#ffffff")}}
+ for(const p of world.presents){const sx=p.x-camX;if(sx<-20||sx>W+20||p.taken.has(me))continue;const b=Math.round(Math.sin(t/10+p.id)*2);g.present(sx,p.y+b,theme.players[(p.id+1)%6]);if(tutorial&&sx>40&&sx<W-20)g.text("▼",sx+3,p.y+b-14+Math.round(Math.sin(t/6)*3),"#ffcf4a",2);if((t+p.id*7)%60<4){g.P(sx+1,p.y+b+1,"#ffffff");g.P(sx+7,p.y+b+6,"#ffffff")}}
  for(const b of world.boxes){const sx=b.x-camX;if(sx<-20||sx>W+20)continue;const tk=b.taken[me];g.itembox(sx,b.y,t,tk!=null&&frame-tk<420)}
  for(const tr of world.traps){const sx=tr.x-camX;if(sx>-20&&sx<W+20)g.fruitcake(sx,tr.y)}
  for(const gs of world.geese){const sx=gs.x-camX;if(sx<-60||sx>W+60)continue;for(let j=0;j<3;j++)g.goose(sx+j*14,gs.y+j*8,t+j*3)}
@@ -392,17 +395,21 @@ export function menuScene(){state="menu";match=null;tutorial=false;trackLen=TRAC
 
 let acc=0,last=performance.now();
 // Tutorial helper: makes sure a present / a chimney that wants one is always just ahead of the player.
+let tutStop=null,tutHouse=null;
 export function tutorialAssist(kind){
  if(!match||!tutorial||!world)return;
  const px=player.x;
  if(kind==="gift"){
-  if(world.presents.some(p=>!p.taken.has(player.i)&&p.x>px+60&&p.x<px+700))return;
-  const x=px+260,roof=world.roofAt(x+4);world.presents.push({x,y:clamp(player.y+8,40,roof-34),id:world.presents.length,taken:new Set()});
+  tutStop=null;
+  if(world.presents.some(p=>!p.taken.has(player.i)&&p.x>px+40&&p.x<px+330))return;
+  const x=px+160,roof=world.roofAt(x+4);world.presents.push({x,y:clamp(player.y+4,50,Math.min(roof-38,170)),id:world.presents.length,taken:new Set()});
  }else if(kind==="chimney"){
-  if(player.presents<1)tutorialAssist("gift"); // wasted the present? one is always on its way
-  if(world.houses.some(h=>h.chim!=null&&h.wish&&!h.done.has(player.i)&&h.x+h.chim>px+140&&h.x+h.chim<px+1100))return;
-  let x=px+480;while(world.houses.some(h=>h.x<x+130&&h.x+h.w>x-40))x+=20;
-  const w=84,h=30;world.houses.push({x,w,h,chim:30,wish:true,done:new Set(),door:true,top:g.base-h,seed:x});world.houses.sort((a,b)=>a.x-b.x);
+  if(player.presents<1){tutStop=null;tutorialAssist("gift");return} // wasted the present? one is always on its way
+  if(tutHouse&&tutHouse.done.has(player.i)){tutStop=null;tutHouse=null}
+  if(tutHouse||tutStop)return;
+  const x=px+230;for(let i=world.houses.length-1;i>=0;i--){const h=world.houses[i];if(h.x<x+170&&h.x+h.w>x-80)world.houses.splice(i,1)} // clear a lot for the tutorial chimney
+  const w=84,h=30;tutHouse={x,w,h,chim:30,wish:true,done:new Set(),door:true,top:g.base-h,seed:x};world.houses.push(tutHouse);world.houses.sort((a,b)=>a.x-b.x);
+  tutStop={x:x+30+g.CW/2-8,y:tutHouse.top-g.CH-3-34}; // sleigh parks here: a present dropped now lands on the chimney
  }
 }
 // pause only freezes offline races (practice, tutorial): in an online race everyone keeps running

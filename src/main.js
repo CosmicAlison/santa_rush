@@ -5,7 +5,7 @@ import { painter } from "./core/painter.js";
 import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
 import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
 import { ensureAudio, SFX, isMuted, toggleMute } from "./core/audio.js";
-import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused, tutorialAssist } from "./game/game.js";
+import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused, tutorialAssist, hintInfo } from "./game/game.js";
 import { OnlineSession } from "./net/session.js";
 import { Tutorial } from "./game/tutorial.js";
 import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
@@ -104,7 +104,7 @@ onProfileChange(() => { updateWallet(); if (session.room && !session.inRace) ses
 
 // new players get a few on-screen reminders in their first two races
 function beginRace(cfg) { go("race"); startMatch(cfg); if (!profile.tut) { profile.tut = true; saveProfile(); } // any real race means they know the basics
-  if (profile.races < 2) startHints(); }
+  startHints(hintInfo, profile.races < 3); }
 
 // ---------- offline practice (all bots run locally) ----------
 function practice(track = "random") {
@@ -161,14 +161,19 @@ function showResults() {
     { id: "r-menu", label: "Menu", ghost: true, onClick: () => { leaveMatch(); go("start"); } },
     { id: "r-shop", label: "🔧 Workshop", ghost: true, onClick: () => openShop("results") }];
   // Workshop nudge: point new players at upgrades, and anyone who can afford one
-  const aff = affordable();
+  const aff = affordable(), nkey = aff && `${aff.it.id}:${aff.own ? profile.levels[aff.it.id] || 1 : 0}`;
+  const fresh = !!aff && !profile.nudged[nkey]; // each upgrade is suggested once, then left alone
   let nudge = "";
-  if (aff) nudge = `<div class="nudge hot">🎉 You can afford ${aff.own ? "a level-up for" : ""} <b>${esc(aff.it.name)}</b> (${aff.cost} 🪙)! <button id="r-nudge">🔧 Upgrade now</button></div>`;
+  if (fresh) nudge = `<div class="nudge hot">🎉 You can afford ${aff.own ? "a level-up for" : ""} <b>${esc(aff.it.name)}</b> (${aff.cost} 🪙)! <button id="r-nudge">🔧 Upgrade now</button></div>`;
   else if (profile.races <= 3) nudge = `<div class="nudge">🪙 Save coins to buy faster reindeer and better sleighs in the Workshop. The first upgrades cost about 160 coins.</div>`;
   const pg = res.prog;
   const rewards = pg ? `<div class="rewards"><span>+${pg.xp} XP</span>${pg.coins ? `<span>+${pg.coins} 🪙 bonus</span>` : ""}${pg.levelUp ? `<span class="lvup">⭐ Level up! Lv ${pg.levelUp}</span>` : ""}${pg.rankUp ? `<span class="lvup">🏅 New rank: ${esc(pg.rankUp)}</span>` : ""}${pg.streak >= 2 ? `<span>🔥 ${pg.streak} wins in a row</span>` : ""}${pg.unlocked.map((u) => `<span>🔓 ${esc(u)}</span>`).join("")}${pg.challenges.map((c) => `<span>✅ ${esc(c)}</span>`).join("")}</div>` : "";
   renderResults(res, buttons, rewards + nudge);
-  if ($("r-nudge")) $("r-nudge").onclick = () => openShop("results");
+  if (fresh) {
+    profile.nudged[nkey] = true; saveProfile();
+    // clicking it opens the Workshop with the suggested upgrade in view; the prompt is then gone for good
+    $("r-nudge").onclick = () => { document.querySelector(".nudge")?.remove(); openShop("results", { id: aff.it.id }); };
+  }
   go("results"); updateWallet();
 }
 
@@ -297,3 +302,4 @@ addEventListener("keydown", (e) => {
   else if (desktop && platform.id !== "crazygames" && !fsOptOut && !document.fullscreenElement && e.key !== "Escape") toggleFullscreen(true);
 });
 if (desktop && platform.id !== "crazygames") addEventListener("pointerdown", (e) => { if (!e.target.closest("#fs") && !fsOptOut && !document.fullscreenElement) toggleFullscreen(true); });
+

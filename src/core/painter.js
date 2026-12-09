@@ -134,7 +134,7 @@ export function painter(ctx,S,W,H){
   if(o.stun){for(let i=0;i<3;i++){const a=t/6+i*2.1;R(x+28+Math.cos(a)*10,y-6+Math.sin(a)*3,2,2,gold)}}
   if(o.shield){ctx.globalAlpha=.35+.15*Math.sin(t/5);ctx.strokeStyle="#ffe7a8";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x+38,y+15,44,25,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
  };
- g.present=(x,y,col)=>{x=Math.round(x);y=Math.round(y);OR(x,y,9,9,col);R(x+4,y+1,2,7,C.gold);R(x+1,y+4,7,2,C.gold);R(x+1,y+1,3,1,mix(col,"#ffffff",.4));ocirc(x+3,y-1,1,C.gold);ocirc(x+6,y-1,1,C.gold)};
+ g.present=(x,y,col)=>{x=Math.round(x);y=Math.round(y);OR(x,y,13,13,col);R(x+5,y+1,3,11,C.gold);R(x+1,y+5,11,3,C.gold);R(x+2,y+2,4,1,mix(col,"#ffffff",.4));ocirc(x+4,y-2,2,C.gold);ocirc(x+9,y-2,2,C.gold)};
  g.sparkle=(x,y,p,c=C.gold)=>{const s=3+p*10;[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].forEach(([a,b],i)=>R(x+a*s,y+b*s,2,2,i%2?c:"#ffffff"))};
  g.goose=(x,y,t)=>{x=Math.round(x);y=Math.round(y);const up=Math.floor(t/6)%2;grp([{e:[x+5,y+2,5,2],c:"#f4f4f4"},{r:[x-4,y-2,2,3],c:"#3a3a3a"},{e:[x-5,y-3,2,2],c:"#3a3a3a"}]);R(x-10,y-3,3,1,"#ff9a2e");P(x-6,y-4,"#fff");R(x+1,y+3,7,1,"#cfcfcf");grp([{r:[x+3,up?y-4:y+4,4,4],c:"#dcdcdc"}]);R(x-6,y-6,4,1,C.ol)};
  g.kite=(x,y,t,col)=>{x=Math.round(x);y=Math.round(y+Math.sin(t/20)*3);for(let i=0;i<9;i++){R(x-i,y+i,i*2+1,1,C.ol);R(x-(17-i)+9-9,0,0,0,C.ol)}for(let i=0;i<9;i++)R(x-i,y+17-i,i*2+1,1,C.ol);for(let i=1;i<8;i++){R(x-i+1,y+i,i*2-1,1,col);R(x-i+1,y+17-i,i*2-1,1,mix(col,"#ffffff",.3))}R(x,y+1,1,15,C.ol);for(let i=0;i<10;i++)P(x+Math.sin(i/2+t/6)*3,y+18+i*2,i%3===0?C.gold:C.ol)};
