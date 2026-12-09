@@ -48,7 +48,7 @@ function buildWorld(seed){
   const tall=bio==="town"&&r()<.05,small=bio==="lake";const w=Math.round(small?60+r()*40:70+r()*60),h=Math.round(tall?56+r()*10:small?20+r()*16:24+r()*24);
   const chim=r()<.78?Math.round(8+r()*(w-g.CW-16)):null;houses.push({x,w,h,chim,wish:chim!=null,done:new Set(),door:r()<.5,top:base-h,seed:Math.floor(r()*1e6)});x+=w+Math.round(70+r()*170)}
  const roofAt=x=>{let y=base;for(const h of houses){if(x>=h.x-4&&x<=h.x+h.w+4)y=Math.min(y,h.top-g.ST);if(h.chim!=null&&x>=h.x+h.chim-3&&x<=h.x+h.chim+g.CW+3)y=Math.min(y,h.top-g.CH-3)}return y};
- for(let px=500;px<trackLen-300;px+=260+r()*220){const roof=roofAt(px);const low=r()<.62;const y=clamp(low?roof-26-r()*30:70+r()*70,40,roof-20);presents.push({x:px,y,id:presents.length,taken:new Set()})}
+ for(let px=500;px<trackLen-300;px+=260+r()*220){const roof=roofAt(px);const low=r()<.62;const y=clamp(low?roof-36-r()*28:70+r()*70,40,roof-30);presents.push({x:px,y,id:presents.length,taken:new Set()})}
  for(let bx=1200;bx<trackLen-600;bx+=1300+r()*400){[60,125,190].forEach(yy=>{const y=Math.min(yy,roofAt(bx+8)-28);boxes.push({x:bx,y,taken:{}})})}
  for(let gx=3500;gx<trackLen-1500;gx+=3500+r()*2000)geese.push({x:gx,y:50+r()*90,seen:new Set()});
  for(let kx=5500;kx<trackLen-1500;kx+=5000+r()*2500){const y=clamp(roofAt(kx)-70-r()*40,60,205);kites.push({x:kx,y,col:["#ff5e6a","#4dc3ff","#ffcf4a","#7dff6a"][Math.floor(r()*4)],seen:new Set()})}
@@ -122,7 +122,7 @@ function applyEvent(e){const R=i=>racers[i];
  }}
 
 // ---- helpers ----
-const hb=r=>({x:r.x+2,y:r.y,w:74,h:34});
+const hb=r=>({x:r.x+8,y:r.y+5,w:62,h:26}); // forgiving hitbox: grazing a rooftop while grabbing a present is fine
 function obstaclesNear(x0,x1){const out=[];for(const h of world.houses){if(h.x>x1)break;if(h.x+h.w<x0)continue;
   if(h.kind==="pine"){out.push({x:h.x+h.w*.3,y:h.top+h.h*.15,w:h.w*.4,h:h.h*.85,house:h});continue}
   if(h.kind==="tower"){const rh=Math.round(h.w*.9);out.push({x:h.x+h.w*.3,y:h.top+2,w:h.w*.4,h:rh,house:h},{x:h.x,y:h.top+rh,w:h.w,h:h.h-rh,house:h});continue}
@@ -223,7 +223,7 @@ function stepRacer(r){
  const box=hb(r);const obs=obstaclesNear(r.x-10,r.x+90);
  for(const o of obs){if(overlap(box,o)){if(r.inv>0){r.y-=2.5;continue}
    if(r.shield){r.shield=false;r.inv=40;r.vy=-3;addFx("poof",r.x+38,r.y+20);continue}
-   r.stun=Math.max(8,24+pk.stunAdd-pk.crashCut);r.inv=70;r.vy=-3.5;r.vx*=.6;addFx("poof",r.x+40,r.y+28);if(r.isPlayer){SFX.crash();feel("crash")}break}
+   r.stun=Math.max(5,12+pk.stunAdd-pk.crashCut);r.inv=60;r.vy=-3.2;r.vx*=.85;addFx("poof",r.x+40,r.y+28);if(r.isPlayer){SFX.crash();feel("crash")}break}
   else if(box.x<o.x+o.w&&box.x+box.w>o.x&&o.y-(box.y+box.h)>=0&&o.y-(box.y+box.h)<16){gainMeter(r,.014);if(r.isPlayer&&frame%2===0)addFx("skim",r.x+8+Math.random()*60,r.y+33+Math.random()*3)}}
  for(const gs of world.geese){if(Math.abs(gs.x-r.x)>140)continue;for(let j=0;j<3;j++){const gb={x:gs.x+j*14-10,y:gs.y+j*8-4,w:18,h:10};if(overlap(box,gb)){if(r.inv<=0){hurt(r,"snow");r.inv=40;if(r.isPlayer)tone(700,.1,"square",.05,-400)}}
    else if(!gs.seen.has(r.i)&&Math.abs(gb.x-box.x-box.w/2)<40&&(Math.abs(gb.y-box.y)<20||Math.abs(gb.y-box.y-box.h)<16)){gs.seen.add(r.i);gainMeter(r,.25,r.x+38,r.y-8);if(r.isPlayer)SFX.bell()}}}
@@ -397,7 +397,7 @@ export function tutorialAssist(kind){
  const px=player.x;
  if(kind==="gift"){
   if(world.presents.some(p=>!p.taken.has(player.i)&&p.x>px+60&&p.x<px+700))return;
-  const x=px+260,roof=world.roofAt(x+4);world.presents.push({x,y:clamp(player.y+8,40,roof-24),id:world.presents.length,taken:new Set()});
+  const x=px+260,roof=world.roofAt(x+4);world.presents.push({x,y:clamp(player.y+8,40,roof-34),id:world.presents.length,taken:new Set()});
  }else if(kind==="chimney"){
   if(player.presents<1)tutorialAssist("gift"); // wasted the present? one is always on its way
   if(world.houses.some(h=>h.chim!=null&&h.wish&&!h.done.has(player.i)&&h.x+h.chim>px+140&&h.x+h.chim<px+1100))return;
