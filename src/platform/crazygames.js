@@ -26,11 +26,16 @@ export class CrazyGamesPlatform extends BasePlatform {
   }
 
   storage = {
+    // SDK data syncs to the player's account. It may not persist outside crazygames.com (test builds,
+    // other hosts), so every save is mirrored to localStorage and used as the fallback on load.
     get: async (key) => {
-      try { return JSON.parse(this.sdk.data.getItem(key) || "null"); } catch { return null; }
+      try { const v = this.sdk.data.getItem(key); if (v) return JSON.parse(v); } catch {}
+      try { return JSON.parse(localStorage.getItem("sr:" + key) || "null"); } catch { return null; }
     },
     set: async (key, value) => {
-      try { this.sdk.data.setItem(key, JSON.stringify(value)); } catch {}
+      const s = JSON.stringify(value);
+      try { this.sdk.data.setItem(key, s); } catch {}
+      try { localStorage.setItem("sr:" + key, s); } catch {}
     },
   };
 

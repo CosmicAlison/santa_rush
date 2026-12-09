@@ -43,7 +43,7 @@ function setTheme(id,biome="town"){theme=themed(THEMES[id],biome);g=painter(ctx,
 function buildWorld(seed){
  const r=rng(seed),base=g.base,houses=[],presents=[],boxes=[],geese=[],kites=[];
  const bio=theme.biome;let x=700;while(x<trackLen-150){
-  const roll=r(),obs=(bio==="forest"&&roll<.35)?"pine":(bio==="lake"&&roll<.3)?"spire":(bio==="town"&&roll<.1)?"tower":null;
+  const roll=r(),obs=(bio==="forest"&&roll<.35)?"pine":(bio==="lake"&&roll<.3)?"spire":(bio==="town"&&roll<.1&&!tutorial)?"tower":null;
   if(obs){const h=Math.round(obs==="pine"?58+r()*22:obs==="tower"?74+r()*18:50+r()*24),w=obs==="pine"?Math.round(h*.62):obs==="tower"?Math.round(22+r()*6):Math.round(14+r()*8);houses.push({x,w,h,chim:null,wish:false,done:new Set(),kind:obs,top:base-h,seed:Math.floor(r()*1e6)});x+=w+Math.round(90+r()*170);continue}
   const tall=bio==="town"&&r()<.05,small=bio==="lake";const w=Math.round(small?60+r()*40:70+r()*60),h=Math.round(tall?56+r()*10:small?20+r()*16:24+r()*24);
   const chim=r()<.78?Math.round(8+r()*(w-g.CW-16)):null;houses.push({x,w,h,chim,wish:chim!=null,done:new Set(),door:r()<.5,top:base-h,seed:Math.floor(r()*1e6)});x+=w+Math.round(70+r()*170)}
@@ -195,6 +195,7 @@ function stepRacer(r){
  if(!r.local)return stepRemote(r);
  if(r.finished){r.vx+=(2-r.vx)*.05;r.x+=r.vx;r.vy*=.9;r.y+=r.vy;return}
  const inp=r.isPlayer&&!trailer&&!away?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
+ if(tutorial&&r.isPlayer){const al=hooks.tutAllow?.()||[];for(const k of["up","down","acc","brake","drop","item","jingle"])if(!al.includes(k))inp[k]=false}
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
  if(inp.acc)target=isBot?3.0*r.bot.skill:3.7;if(inp.brake)target=1.3;
@@ -281,7 +282,7 @@ function update(){
  frame++;
  if(state==="countdown"){if(frame%60===1&&frame<180)SFX.count();if(frame===180){SFX.go();state="race";frame=180;hooks.onRaceStart?.()}racers.forEach(r=>{r.y+=Math.sin(frame/10+r.i)*.2;if(r.net)r.net.y=r.y});}
  else if(state==="race"||state==="post"){racers.forEach(stepRacer);stepWorld();
-  if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d")});
+  if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d"),brake:down("arrowleft","a")});
   if(state==="race"&&player.finished){state="post";world.postT=0}
   if(state==="post"){world.postT++;const humansDone=racers.every(r=>r.finished||!r.human);
    if(racers.every(r=>r.finished)||(humansDone&&world.postT>240)||world.postT>(match?.online?1200:240))finishRace()}}
@@ -387,6 +388,20 @@ export function menuScene(){state="menu";match=null;tutorial=false;trackLen=TRAC
  racers=[0,1,2].map(i=>makeRacer(i,{char:i}));player=racers[0];player.isPlayer=true}
 
 let acc=0,last=performance.now();
+// Tutorial helper: makes sure a present / a chimney that wants one is always just ahead of the player.
+export function tutorialAssist(kind){
+ if(!match||!tutorial||!world)return;
+ const px=player.x;
+ if(kind==="gift"){
+  if(world.presents.some(p=>!p.taken.has(player.i)&&p.x>px+60&&p.x<px+700))return;
+  const x=px+260,roof=world.roofAt(x+4);world.presents.push({x,y:clamp(player.y+8,40,roof-24),id:world.presents.length,taken:new Set()});
+ }else if(kind==="chimney"){
+  if(player.presents<1)tutorialAssist("gift"); // wasted the present? one is always on its way
+  if(world.houses.some(h=>h.chim!=null&&h.wish&&!h.done.has(player.i)&&h.x+h.chim>px+140&&h.x+h.chim<px+1100))return;
+  let x=px+480;while(world.houses.some(h=>h.x<x+130&&h.x+h.w>x-40))x+=20;
+  const w=84,h=30;world.houses.push({x,w,h,chim:30,wish:true,done:new Set(),door:true,top:g.base-h,seed:x});world.houses.sort((a,b)=>a.x-b.x);
+ }
+}
 // pause only freezes offline races (practice, tutorial): in an online race everyone keeps running
 let paused=false;
 export function setPaused(on){paused=!!on&&!!match&&!match.online&&state!=="menu"}

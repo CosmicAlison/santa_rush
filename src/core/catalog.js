@@ -3,24 +3,24 @@ export const CHARS=[{name:"Santa Claus",team:"Reindeer"},{name:"Grandma Claus",t
 
 export const TEAMS=[
  {id:"dasher",name:"Dasher's Starters",icon:"🦌",color:"#c98a4a",price:0,perk:"Balanced: no perks, no drawbacks"},
- {id:"comet",name:"Comet's Crew",icon:"☄️",color:"#ff8c3a",price:180,perk:"Top speed +4 / 8 / 12%",cost:"Climbs 15% slower"},
- {id:"blitzen",name:"Blitzen Brothers",icon:"⚡",color:"#ffcf4a",price:160,perk:"Drafting bonus +40 / 70 / 100%",cost:"Half the jet-stream boost"},
- {id:"rudolph",name:"Rudolph & Co.",icon:"🔴",color:"#ff4d5e",price:200,perk:"Pulls in presents and ? boxes from 20 / 35 / 50 px",cost:"Top speed −3%"},
- {id:"yak",name:"Sherpa Yaks",icon:"🐃",color:"#8a6a5a",price:220,perk:"Sack weight 40 / 50 / 60% lighter",cost:"Top speed −6%"}];
+ {id:"comet",name:"Comet's Crew",icon:"☄️",color:"#ff8c3a",price:180,perk:"Top speed +6 / 10 / 14%",cost:"Climbs 15% slower"},
+ {id:"blitzen",name:"Blitzen Brothers",icon:"⚡",color:"#ffcf4a",price:160,perk:"Slipstream boost behind another sleigh +50 / 90 / 140%",cost:"Half the boost from flying high"},
+ {id:"rudolph",name:"Rudolph & Co.",icon:"🔴",color:"#ff4d5e",price:200,perk:"Wider pickup range: grabs presents and ? boxes from 20 / 35 / 50 px away",cost:"Top speed −3%"},
+ {id:"yak",name:"Sherpa Yaks",icon:"🐃",color:"#8a6a5a",price:220,perk:"A heavy sack slows you 50 / 65 / 80% less",cost:"Top speed −3%"}];
 export const SLEIGHS=[
  {id:"classic",name:"Old Faithful",price:0,perk:"Balanced: no perks, no drawbacks"},
- {id:"rocket",name:"Rocket Sled",price:200,perk:"Jingle meter fills 25 / 40 / 55% faster",cost:"Drifts more when steering"},
- {id:"cargo",name:"Cargo Sleigh",price:180,perk:"Sack holds 10 / 11 / 12 presents",cost:"Sinks faster"},
- {id:"ginger",name:"Gingerbread Glider",price:160,perk:"Chimney grace zone 40 / 70 / 100% wider",cost:"Crashes stun you longer"},
- {id:"armour",name:"Armoured Sleigh",price:240,perk:"Starts shielded · Lv2 shorter crash stun · Lv3 shield regrows once",cost:"Accelerates slower"}];
+ {id:"rocket",name:"Rocket Sled",price:200,perk:"Bell meter fills 25 / 40 / 55% faster",cost:"Slides more when steering"},
+ {id:"cargo",name:"Cargo Sleigh",price:180,perk:"Holds 10 / 11 / 12 presents (normally 8), and the weight slows you 25 / 35 / 45% less",cost:"Sinks faster"},
+ {id:"ginger",name:"Gingerbread Glider",price:160,perk:"Chimney drops land from further away (target 40 / 70 / 100% wider)",cost:"Crashes stun you longer"},
+ {id:"armour",name:"Armoured Sleigh",price:240,perk:"Blocks your first crash or hit. Lv2: crashes stun you less. Lv3: the shield grows back once",cost:"Builds speed more slowly"}];
 export const UPG=[0,200,350];
 
 // Coin rewards (kept here so balancing lives in one place).
 export const COINS={place:[100,60,35,20],perDelivery:3,perAward:15};
 
 export function perksFor(lo){const p={spd:1,climb:1,draft:.6,jet:.6,magnet:0,weight:1,meterMul:1,drift:.88,cap:8,sinkAdd:0,grace:1,stunAdd:0,accel:1,shieldStart:false,regrow:0,crashCut:0};const tl=lo.tl||1,sl=lo.sl||1;
- switch(lo.team){case"comet":p.spd+=.04*tl;p.climb=.85;break;case"blitzen":p.draft=.6*(1+[.4,.7,1][tl-1]);p.jet=.3;break;case"rudolph":p.magnet=[20,35,50][tl-1];p.spd-=.03;break;case"yak":p.weight=1-[.4,.5,.6][tl-1];p.spd-=.06;break}
- switch(lo.sleigh){case"rocket":p.meterMul=1+[.25,.4,.55][sl-1];p.drift=.93;break;case"cargo":p.cap=[10,11,12][sl-1];p.sinkAdd=.012;break;case"ginger":p.grace=1+[.4,.7,1][sl-1];p.stunAdd=14;break;case"armour":p.shieldStart=true;p.accel=.72;if(sl>=2)p.crashCut=8;if(sl>=3)p.regrow=1;break}
+ switch(lo.team){case"comet":p.spd+=[.06,.10,.14][tl-1];p.climb=.85;break;case"blitzen":p.draft=.6*(1+[.5,.9,1.4][tl-1]);p.jet=.3;break;case"rudolph":p.magnet=[20,35,50][tl-1];p.spd-=.03;break;case"yak":p.weight=1-[.5,.65,.8][tl-1];p.spd-=.03;break}
+ switch(lo.sleigh){case"rocket":p.meterMul=1+[.25,.4,.55][sl-1];p.drift=.93;break;case"cargo":p.cap=[10,11,12][sl-1];p.weight*=1-[.25,.35,.45][sl-1];p.sinkAdd=.012;break;case"ginger":p.grace=1+[.4,.7,1][sl-1];p.stunAdd=14;break;case"armour":p.shieldStart=true;p.accel=.72;if(sl>=2)p.crashCut=8;if(sl>=3)p.regrow=1;break}
  return p}
 
 // Random loadout for auto-filled seats, matched to a gear level (1-3) with a chance of perk gear.

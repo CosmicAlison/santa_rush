@@ -5,7 +5,7 @@ import { painter } from "./core/painter.js";
 import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
 import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
 import { ensureAudio, SFX, isMuted, toggleMute } from "./core/audio.js";
-import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused } from "./game/game.js";
+import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused, tutorialAssist } from "./game/game.js";
 import { OnlineSession } from "./net/session.js";
 import { Tutorial } from "./game/tutorial.js";
 import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
@@ -43,6 +43,7 @@ const myInfo = () => ({ char: profile.char, lo: myLoadout(), ...myCosmetics(), t
 
 initGame($("c"), {
   onBanner: banner,
+  tutAllow: () => (tut ? tut.allow() : []),
   onTutorialTick: (player, keys) => { if (tut) { tut.prime(player); tut.tick(player, keys); } },
   onRaceStart: () => platform.gameplayStart(),
   onRaceEnd: (res) => { stopHints(); platform.gameplayStop(); if (res.winner.you) platform.happyTime(); res.prog = applyRace(res.stats); lastResults = res; showResults(); },
@@ -102,7 +103,8 @@ $("joinform").onsubmit = (e) => { e.preventDefault(); const code = $("joincode")
 onProfileChange(() => { updateWallet(); if (session.room && !session.inRace) session.setMyInfo(myInfo()); });
 
 // new players get a few on-screen reminders in their first two races
-function beginRace(cfg) { go("race"); startMatch(cfg); if (profile.races < 2) startHints(); }
+function beginRace(cfg) { go("race"); startMatch(cfg); if (!profile.tut) { profile.tut = true; saveProfile(); } // any real race means they know the basics
+  if (profile.races < 2) startHints(); }
 
 // ---------- offline practice (all bots run locally) ----------
 function practice(track = "random") {
@@ -126,14 +128,14 @@ $("prog").addEventListener("click", (e) => { const t = e.target.closest("[data-t
 // ---------- tutorial: a guided ride, then straight into a filled quick match ----------
 let tut = null;
 function startTutorial() {
-  ensureAudio(); go("race"); platform.gameplayStart();
+  ensureAudio(); go("race"); platform.gameplayStart(); document.body.dataset.tut = "1";
   const [rival] = fakeNames(1, [user.name]);
   const rch = (profile.char + 1 + Math.floor(Math.random() * 3)) % 4;
   startMatch({ seed: 7 + Math.floor(Math.random() * 1000), theme: "day", tutorial: true, online: false, myPeer: "me", hostPeer: "me", order: [1, 2],
     lineup: [{ human: true, peer: "me", name: user.name, char: profile.char, lo: myLoadout(), ...myCosmetics() },
       { human: false, name: rival, char: rch, lo: { team: "dasher", sleigh: "classic", tl: 1, sl: 1 } }] });
-  tut = new Tutorial(async () => {
-    tut = null; profile.tut = true; saveProfile(); leaveMatch(); platform.gameplayStop();
+  tut = new Tutorial(tutorialAssist, async () => {
+    tut = null; delete document.body.dataset.tut; profile.tut = true; saveProfile(); leaveMatch(); platform.gameplayStop();
     await new Promise((r) => setTimeout(r, 0)); // let the game step that finished the tutorial unwind first
     go("tutdone"); // a pause between the tutorial and the first race
   });
@@ -220,7 +222,7 @@ addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if (shopOpen()) { if (k === "escape") closeShop(); return; }
-  if (screen === "race" && k === "escape") { askLeave(!leaveOpen()); return; }
+  if (screen === "race" && k === "escape") { if (tut) return; askLeave(!leaveOpen()); return; }
   if (k === "enter" && screen === "tutdone") { e.preventDefault(); $("tutdone-go").click(); return; }
   if (k === "enter" && screen === "welcome") { e.preventDefault(); $("tutgo").click(); return; }
   if (k === "escape" && ["settings", "progress", "santa", "tracks"].includes(screen)) { go("start"); return; }
@@ -264,7 +266,7 @@ function askLeave(on = true) {
 }
 function exitRace() {
   askLeave(false); stopHints(); platform.gameplayStop();
-  if (tut) { tut.cancel(); tut = null; }
+  if (tut) { tut.cancel(); tut = null; delete document.body.dataset.tut; }
   try { session.leave(); platform.hideInviteButton(); } catch {}
   leaveMatch(); go("start");
 }
@@ -276,7 +278,7 @@ $("leave-yes").onclick = exitRace;
 const invited = platform.getInviteRoom();
 if (invited) { const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite }); joinInvite(); }
 else if (platform.isInstantMultiplayer) makeRoom(); // party leader: straight into a private lobby
-else if (!profile.tut) go("welcome"); // first visit: one button into the tutorial
+else if (!profile.tut && !profile.races && !profile.career.races) go("welcome"); // first visit: one button into the tutorial
 else go("start");
 
 // ---------- fullscreen (desktop) ----------
