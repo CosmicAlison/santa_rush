@@ -59,11 +59,18 @@ function buildWorld(seed){
 function makeRacer(i,e){const lo=e.lo||{team:"dasher",sleigh:"classic",tl:1,sl:1};const p=perksFor(lo);
  return{i,char:e.char,lo,p,name:e.name||CHARS[e.char].name,human:!!e.human,peer:e.peer||null,col:e.paint||theme.players[e.col??e.char],trail:e.trail||null,lv:e.lv||1,isPlayer:false,local:true,
   x:120-(i%2)*8,y:50+i*55,vx:0,vy:0,presents:2,item:null,meter:0,stun:0,inv:0,shield:p.shieldStart,boost:0,slow:0,volley:0,dropCd:0,finished:false,place:0,finishFrame:0,delivered:0,hitsLanded:0,maxSack:2,
-  bot:{targetY:50+i*55,think:0,pref:"mid",prefT:0,skill:.86+Math.random()*.07,itemT:0,coast:0}}}
+  bot:{targetY:50+i*55,think:0,pref:"mid",prefT:0,skill:.76+Math.random()*.08,itemT:0,coast:0}}}
 
 // cfg = { seed, theme, lineup:[entry...], order:[slot per racer], online, myPeer, hostPeer, net }
 // trailer mode (tools/trailer.js): the player sleigh drives itself, no countdown, coal from every box
 let trailer=false;
+// away mode: the page was hidden mid-race. The race keeps running without us (our sleigh on autopilot).
+let away=false,awayAt=0,awayLast=0,awayTimer=0;
+function awayStep(){const now=performance.now();let n=Math.min(Math.round((now-awayLast)*60/1000),7200);awayLast=now;
+ while(n-->0&&match&&(state==="race"||state==="post"||state==="countdown"))update()}
+export function awayStart(){if(away||!match||tutorial||trailer||state==="menu"||state==="results")return;away=true;player.bot.skill=.6;awayAt=awayLast=performance.now();awayTimer=setInterval(awayStep,1000)}
+// returns how long we were away (ms), 0 if we weren't
+export function awayEnd(){if(!away)return 0;awayStep();away=false;clearInterval(awayTimer);last=performance.now();acc=0;return performance.now()-awayAt}
 export function startMatch(cfg){trailer=!!cfg.trailer;
  ensureAudio();
  // testing overrides in the URL hash, e.g. #night or #forest or #night-lake
@@ -158,7 +165,7 @@ function botInput(r){const b=r.bot,inp={};
  if(--b.prefT<=0){b.prefT=180+Math.random()*240;const roll=Math.random();b.pref=r.presents<3?(roll<.6?"low":"mid"):(roll<.45?"high":roll<.8?"mid":"low")}
  let ty=b.pref==="high"?44:b.pref==="mid"?105:175;
  // Bots look less far ahead than a perfect driver, so they clip the odd roof or chimney.
- const look=Math.round(150+(b.skill-.86)*800),ahead=obstaclesNear(r.x,r.x+look);for(const o of ahead)if(o.x<r.x+look&&o.x+o.w>r.x)ty=Math.min(ty,o.y-44);
+ const look=Math.round(150+(b.skill-.8)*800),ahead=obstaclesNear(r.x,r.x+look);for(const o of ahead)if(o.x<r.x+look&&o.x+o.w>r.x)ty=Math.min(ty,o.y-44);
  if(b.pref!=="high")for(const p of world.presents){if(p.x<r.x+40||p.x>r.x+240||p.taken.has(r.i))continue;if(Math.abs(p.y-(r.y+15))<70){const want=p.y-14;let ok=true;for(const o of ahead)if(o.x<p.x+20&&o.x+o.w>r.x&&want+40>o.y)ok=false;if(ok)ty=want;break}}
  for(const gs of world.geese){const gx=gs.x;if(gx>r.x+30&&gx<r.x+280){for(let j=0;j<3;j++){const gy=gs.y+j*8;if(Math.abs(gy-(r.y+16))<34)ty=gy>r.y+16?Math.min(ty,gy-50):Math.max(ty,gy+24)}}}
  for(const kt of world.kites){if(kt.x>r.x+30&&kt.x<r.x+260&&Math.abs(kt.y+9-(r.y+16))<36)ty=kt.y+9>r.y+16?Math.min(ty,kt.y-46):Math.max(ty,kt.y+30)}
@@ -187,7 +194,7 @@ function stepRemote(r){const n=r.net;if(!n)return;n.x+=n.vx;n.y+=n.vy*.5;r.x+=(n
 function stepRacer(r){
  if(!r.local)return stepRemote(r);
  if(r.finished){r.vx+=(2-r.vx)*.05;r.x+=r.vx;r.vy*=.9;r.y+=r.vy;return}
- const inp=r.isPlayer&&!trailer?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
+ const inp=r.isPlayer&&!trailer&&!away?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
  if(inp.acc)target=isBot?3.0*r.bot.skill:3.0;if(inp.brake)target=1.3;
@@ -311,7 +318,7 @@ function render(){
   if(r.bell>0){for(let k2=0;k2<3;k2++){g.ctx.globalAlpha=.8;g.R(sx-6-Math.random()*30,r.y+8+Math.random()*24,2,2,(t+k2)%4<2?C.gold:"#ffffff")}g.ctx.globalAlpha=1}
   if(r.draft&&t%4<2)g.R(sx+50+Math.random()*20,r.y+Math.random()*30,6,1,"#ffffff");
   // name tag over other human players in online races
-  if(match&&!r.isPlayer){const nm=r.name.slice(0,12);ctx.font="8px 'Press Start 2P', monospace";const tw=ctx.measureText(nm).width;ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(Math.round(sx+38-tw/2-3),Math.round(r.y-14),Math.round(tw+6),11);ctx.fillStyle=r.col;ctx.fillText(nm,Math.round(sx+38-tw/2),Math.round(r.y-5))}}
+  if(match&&!r.isPlayer){const nm=r.name.slice(0,12);ctx.font="5px 'Press Start 2P', monospace";const tw=ctx.measureText(nm).width;ctx.globalAlpha=.8;ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(Math.round(sx+38-tw/2-2),Math.round(r.y-9),Math.round(tw+4),8);ctx.fillStyle=r.col;ctx.fillText(nm,Math.round(sx+38-tw/2),Math.round(r.y-3));ctx.globalAlpha=1}}
  if(state==="race"&&(player.item==="coal"||player.item==="snowball")){const tg=racers.filter(o=>o!==player&&!o.finished&&o.x>player.x&&o.x-player.x<(player.item==="coal"?700:320)).sort((a,b)=>a.x-b.x)[0];
   if(tg){const sx=tg.x-camX,sy=tg.y;if(sx<W-30){const c=t%20<10?"#ff5e6a":"#ffffff",x0=sx-4,y0=sy-10,x1=sx+82,y1=sy+40;dots(player.x+62-camX,player.y+14,sx+38,sy+16,"#ff5e6a",.9);
    [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(([x,y,a,b])=>{g.R(a>0?x:x-7,b>0?y:y-1,8,2,c);g.R(a>0?x:x-1,b>0?y:y-7,2,8,c)})}}}

@@ -11,6 +11,7 @@
 <body>
 <div id="stage"><div id="wrap">
  <canvas id="c" width="480" height="270" aria-label="Sleigh Race game"></canvas>
+ <img id="cover" src="assets/cover.png" alt="" draggable="false">
  <div id="banner" style="opacity:0"></div>
  <div id="tip" hidden><span id="tipstep"></span><div id="tiptext"></div><button class="ghost" id="tipskip">Skip tutorial</button></div>
  <div class="ov" id="loading"><div class="card" style="text-align:center;max-width:420px">
@@ -20,11 +21,20 @@
   <p id="loadsub" class="mini"></p>
   <div class="row" id="loadbtns" style="justify-content:center"></div>
  </div></div>
+ <div class="ov" id="tutdone" hidden><div class="card" style="text-align:center;max-width:420px">
+  <h2>Tutorial complete! 🎄</h2>
+  <p>You know the ropes. Time for a real race.</p>
+  <div class="row" style="justify-content:center"><button id="tutdone-go">▶ Start a match</button></div>
+ </div></div>
+ <div class="ov" id="away" hidden><div class="card" style="text-align:center;max-width:420px">
+  <h2>You were away</h2>
+  <p id="awaymsg">Your race carried on without you.</p>
+  <div class="row" id="awaybtns" style="justify-content:center"></div>
+ </div></div>
  <div class="ov" id="welcome" hidden><div class="card" style="text-align:center;max-width:460px">
   <h1>Sleigh <span>Race</span></h1>
   <p>Race Santas across the rooftops, deliver presents and pelt your rivals with coal.</p>
   <div class="row" style="justify-content:center"><button id="tutgo">▶ Play (Enter)</button></div>
-  <p style="margin:12px 0 0;font-size:13px">Starts with a one-minute practice ride.</p>
  </div></div>
  <button id="exitbtn" class="ghost" title="Leave race (Esc)" aria-label="Leave race">✕ Exit</button>
  <div class="ov" id="leave" hidden><div class="card" style="max-width:360px">

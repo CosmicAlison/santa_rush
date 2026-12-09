@@ -155,3 +155,9 @@ body[data-screen="race"] #exitbtn{display:block}
 .spin[hidden]{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 #loadbtns:empty{display:none}
+
+/* static cover art: title screen, loading and game over all sit on it (the title is part of the image) */
+#cover{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateY(-7%) scale(1.12);pointer-events:none;user-select:none}
+body:not([data-screen]) #cover,body[data-screen="start"] #cover,body[data-screen="loading"] #cover,body[data-screen="results"] #cover,body[data-screen="welcome"] #cover,body[data-screen="tutdone"] #cover,body[data-screen="away"] #cover{display:block}
+body:not([data-screen]) #loading,body[data-screen="start"] #start,body[data-screen="loading"] #loading,body[data-screen="results"] #results,body[data-screen="welcome"] #welcome,body[data-screen="tutdone"] #tutdone,body[data-screen="away"] #away{align-items:flex-end;padding-bottom:12px}
+body:not([data-screen]) #loading h1,body[data-screen="start"] #start h1,body[data-screen="loading"] #loading h1,body[data-screen="welcome"] #welcome h1{display:none}

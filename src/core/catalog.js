@@ -29,9 +29,10 @@ export function botLoadout(gear,perkChance){
  return{team:pick(TEAMS,"dasher"),sleigh:pick(SLEIGHS,"classic"),tl:gear,sl:gear}}
 
 // Made-up player names for auto-filled seats, unique within a race and never clashing with real players.
-const NAME_A=["Jolly","Frosty","Merry","Snowy","Twinkle","Cocoa","Tinsel","Holly","Sparkle","Cozy","Peppermint","Gingers","Mistle","Candy","Icicle","Sleepy","Fuzzy","Starry","Crunchy","Wobbly"];
-const NAME_B=["Elf","Sleigher","Rider","Pudding","Mitten","Muffin","Comet","Snowflake","Cracker","Bells","Sprout","Cookie","Yeti","Pine","Sock","Flurry","Nog","Reindeer","Toast","Biscuit"];
+const FIRST=["Liam","Mia","Noah","Ava","Ethan","Zoe","Lucas","Ella","Owen","Nina","Jake","Sara","Leo","Maya","Finn","Ruby","Max","Tess","Cole","Ivy","Alex","Jess","Ryan","Kira","Dan","Lola","Theo","Hana","Eli","Chloe","Sam","Priya","Luis","Anna","Omar","Jade"];
+const rnd=a=>a[Math.floor(Math.random()*a.length)],LET="ABCDEFGHJKLMNPRSTW";
+// plausible player handles (nothing themed, so they don't read as computer players)
 export function fakeNames(n,taken=[]){const used=new Set(taken.map(s=>s.toLowerCase())),out=[];
- while(out.length<n){const a=NAME_A[Math.floor(Math.random()*NAME_A.length)],b=NAME_B[Math.floor(Math.random()*NAME_B.length)];
-  const style=Math.random();const nm=style<.45?a+b+Math.floor(Math.random()*100):style<.75?a+"_"+b:(a+b).toLowerCase()+Math.floor(Math.random()*1000);
+ while(out.length<n){const f=rnd(FIRST),st=Math.random();
+  const nm=st<.25?f+Math.floor(Math.random()*99):st<.45?f+"_"+LET[Math.floor(Math.random()*LET.length)]:st<.6?"x"+f+"x":st<.8?f.toLowerCase()+(2002+Math.floor(Math.random()*10)):st<.92?f.toLowerCase()+"."+LET[Math.floor(Math.random()*LET.length)].toLowerCase()+Math.floor(Math.random()*99):f+"Plays";
   if(!used.has(nm.toLowerCase())){used.add(nm.toLowerCase());out.push(nm)}}return out}

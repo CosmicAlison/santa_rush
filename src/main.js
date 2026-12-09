@@ -5,7 +5,7 @@ import { painter } from "./core/painter.js";
 import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
 import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
 import { ensureAudio, SFX } from "./core/audio.js";
-import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState } from "./game/game.js";
+import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd } from "./game/game.js";
 import { OnlineSession } from "./net/session.js";
 import { Tutorial } from "./game/tutorial.js";
 import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
@@ -26,7 +26,7 @@ await loadProfile(platform);
 
 let screen = "start"; // start | lobby | race | results
 let lastResults = null;
-const go = (s) => { screen = s; document.body.dataset.screen = s; ["loading", "start", "lobby", "results", "shop", "welcome", "advent", "settings", "progress", "santa", "tracks"].forEach((id) => show(id, id === s)); };
+const go = (s) => { screen = s; document.body.dataset.screen = s; ["loading", "tutdone", "away", "start", "lobby", "results", "shop", "welcome", "advent", "settings", "progress", "santa", "tracks"].forEach((id) => show(id, id === s)); };
 const err = (msg) => { $("starterr").textContent = msg || ""; };
 // loading / error screen: used while connecting and for anything that goes wrong
 function loading(msg, sub = "", buttons = [], fail = false) {
@@ -62,8 +62,7 @@ const session = new OnlineSession(user, {
   onError: (msg) => err(msg),
   // connection state: cold-start wake-up on the start screen, quiet reconnects mid-race
   onStatus: (st) => {
-    if (st === "waking" && screen === "loading") $("loadsub").textContent = "The server is waking up. This can take up to a minute.";
-    else if (st === "reconnecting") banner("Connection lost, reconnecting…");
+    if (st === "reconnecting") banner("Connection lost, reconnecting…");
     else if (st === "online" && wasReconnecting) banner("Reconnected!");
     wasReconnecting = st === "reconnecting";
   },
@@ -83,7 +82,7 @@ function drawLobby() {
 async function online(action, { quick = false, retry } = {}) {
   const id = ++attempt; err(""); ensureAudio();
   const cancel = () => { attempt++; try { session.leave(); } catch {} go("start"); };
-  loading(quick ? "Finding a race" : "Connecting", quick ? "Looking for other Santas…" : "Reaching the game server…", [["Cancel", cancel, true]]);
+  loading(quick ? "Starting a match" : "Connecting", quick ? "Finding other Santas…" : "Reaching the game server…", [["Cancel", cancel, true]]);
   try {
     await action();
     if (id !== attempt) { try { session.leave(); } catch {} return; } // cancelled while connecting
@@ -91,7 +90,7 @@ async function online(action, { quick = false, retry } = {}) {
     if (session.room && !session.room.public) platform.showInviteButton(session.room.code);
   } catch (e) {
     if (id !== attempt) return;
-    if (quick) { practice(); banner("Server offline: racing bots instead"); return; }
+    if (quick) { practice(); return; } // no server: just start a race
     loading("Can't reach the game server", e.message || "Check your connection and try again.", [["Try again", retry || (() => go("start"))], ["Back", () => go("start"), true]], true);
   }
 }
@@ -127,19 +126,20 @@ $("prog").addEventListener("click", (e) => { const t = e.target.closest("[data-t
 // ---------- tutorial: a guided ride, then straight into a filled quick match ----------
 let tut = null;
 function startTutorial() {
-  ensureAudio(); go("race");
+  ensureAudio(); go("race"); platform.gameplayStart();
   const [rival] = fakeNames(1, [user.name]);
   const rch = (profile.char + 1 + Math.floor(Math.random() * 3)) % 4;
   startMatch({ seed: 7 + Math.floor(Math.random() * 1000), theme: "day", tutorial: true, online: false, myPeer: "me", hostPeer: "me", order: [1, 2],
     lineup: [{ human: true, peer: "me", name: user.name, char: profile.char, lo: myLoadout(), ...myCosmetics() },
       { human: false, name: rival, char: rch, lo: { team: "dasher", sleigh: "classic", tl: 1, sl: 1 } }] });
   tut = new Tutorial(async () => {
-    tut = null; profile.tut = true; saveProfile(); leaveMatch();
+    tut = null; profile.tut = true; saveProfile(); leaveMatch(); platform.gameplayStop();
     await new Promise((r) => setTimeout(r, 0)); // let the game step that finished the tutorial unwind first
-    quickMatch(); // shows the loading screen, falls back to bots if the server is unreachable
+    go("tutdone"); // a pause between the tutorial and the first race
   });
   tut.begin();
 }
+$("tutdone-go").onclick = () => quickMatch();
 $("tutgo").onclick = () => { if (desktop) toggleFullscreen(true); startTutorial(); };
 $("tutagain").onclick = startTutorial;
 
@@ -221,11 +221,32 @@ addEventListener("keydown", (e) => {
   if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if (shopOpen()) { if (k === "escape") closeShop(); return; }
   if (screen === "race" && k === "escape") { askLeave(!leaveOpen()); return; }
+  if (k === "enter" && screen === "tutdone") { e.preventDefault(); $("tutdone-go").click(); return; }
   if (k === "enter" && screen === "welcome") { e.preventDefault(); $("tutgo").click(); return; }
   if (k === "escape" && ["settings", "progress", "santa", "tracks"].includes(screen)) { go("start"); return; }
   if (k === "enter" && screen === "start") { e.preventDefault(); $("quick").click(); return; }
   if ((screen === "start" || screen === "santa") && ["1", "2", "3", "4"].includes(k)) chooseChar(+k - 1);
   if (k === "enter" && screen === "results" && getState() === "results") { e.preventDefault(); $("rescard").querySelector("button")?.click(); }
+});
+
+// ---------- away from the tab mid-race: the race carries on without us ----------
+const AWAY_MS = 30000;
+function newMatchFromAway() { try { session.leave(); } catch {} platform.hideInviteButton(); leaveMatch(); quickMatch(); }
+function menuFromAway() { try { session.leave(); } catch {} platform.hideInviteButton(); leaveMatch(); go("start"); }
+function showAway() {
+  const done = screen === "results";
+  $("awaymsg").textContent = done ? "Your race finished while you were gone." : "Your race is still going without you.";
+  const box = $("awaybtns"); box.innerHTML = "";
+  const add = (label, fn, ghost) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (ghost) b.className = "ghost"; b.onclick = fn; box.appendChild(b); };
+  if (done) add("See results", () => go("results")); else add("Back to the race", () => go("race"));
+  add("New match", newMatchFromAway, done);
+  add("Menu", menuFromAway, true);
+  stopHints(); platform.gameplayStop(); go("away");
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (screen === "race" && !tut) awayStart(); return; }
+  const ms = awayEnd();
+  if (ms > AWAY_MS && (screen === "race" || screen === "results")) showAway();
 });
 
 // ---------- leaving mid-race ----------

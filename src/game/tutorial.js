@@ -29,7 +29,7 @@ const STEPS = [
     done: (p, c) => (p.jingles || 0) > c.n },
   { text: `<b>How to win:</b> most points wins. Finishing 1st / 2nd / 3rd earns <b>10 / 5 / 2</b> points, plus <b>1 point</b> for every 2 presents you deliver. Coins for upgrades come from racing too.`,
     timed: 420 },
-  { text: `You're ready! Finding you a race<span class="dots"></span>`, timed: 120 },
+  { text: `That's everything. You're ready to race!`, timed: 120 },
 ];
 
 const MIN_SHOW = 60, AFTER = 75;
