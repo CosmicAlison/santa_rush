@@ -164,3 +164,7 @@ body:not([data-screen]) #loading h1,body[data-screen="start"] #start h1,body[dat
 
 .nudge.hot{animation:nudge 1.4s ease-in-out infinite}
 @keyframes nudge{50%{transform:scale(1.025);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 35%,transparent)}}
+
+/* menus, loading, results etc. always fill the whole window (no black bars); only the race itself keeps 16:9 */
+body:not([data-screen="race"]) #wrap{width:100vw;height:100vh;aspect-ratio:auto}
+body:not([data-screen="race"]) canvas{object-fit:cover}
