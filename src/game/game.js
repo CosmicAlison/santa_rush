@@ -287,6 +287,7 @@ function update(){
 }
 
 // ---- rendering ----
+function dots(ax,ay,bx,by,c,a){const n=Math.max(1,Math.round(Math.hypot(bx-ax,by-ay)/4));g.ctx.globalAlpha=a;for(let i=1;i<n;i++){if(i%2)continue;const k=i/n;g.R(Math.round(ax+(bx-ax)*k),Math.round(ay+(by-ay)*k),2,2,c)}g.ctx.globalAlpha=1}
 function render(){
  const t=frame,C=theme.c;ctx.save();if(shake&&!settings.reduceMotion)ctx.translate(Math.round((Math.random()-.5)*shake*.4),Math.round((Math.random()-.5)*shake*.4));
  ctx.drawImage(bgCanvas,0,0);g.nightSky(t);g.clouds(camX,t);g.hills(camX);g.trees(camX);
@@ -302,7 +303,7 @@ function render(){
  for(const b of world.boxes){const sx=b.x-camX;if(sx<-20||sx>W+20)continue;const tk=b.taken[me];g.itembox(sx,b.y,t,tk!=null&&frame-tk<420)}
  for(const tr of world.traps){const sx=tr.x-camX;if(sx>-20&&sx<W+20)g.fruitcake(sx,tr.y)}
  for(const gs of world.geese){const sx=gs.x-camX;if(sx<-60||sx>W+60)continue;for(let j=0;j<3;j++)g.goose(sx+j*14,gs.y+j*8,t+j*3)}
- if(state==="race"&&player.presents>0&&!player.finished){const pd=predictDrop(player);const sx=pd.x+4-camX,sy=pd.y+9;const c=pd.chim?"#3be07a":"#ffffff";g.ctx.globalAlpha=pd.chim?.95:.5;g.R(sx-3,sy-6,7,1,c);g.R(sx-2,sy-5,5,1,c);g.P(sx,sy-4,c);if(pd.chim&&t%20<10)g.R(sx-5,sy-9,11,1,c);g.ctx.globalAlpha=1}
+ if(state==="race"&&player.presents>0&&!player.finished){const pd=predictDrop(player);const sx=pd.x+4-camX,sy=pd.y+9;const c=pd.chim?"#3be07a":"#ffffff";dots(player.x+8-camX,player.y+22,sx,sy-4,c,pd.chim?.95:.4);g.ctx.globalAlpha=pd.chim?.95:.5;g.R(sx-3,sy-6,7,1,c);g.R(sx-2,sy-5,5,1,c);g.P(sx,sy-4,c);if(pd.chim&&t%20<10)g.R(sx-5,sy-9,11,1,c);g.ctx.globalAlpha=1}
  const order=racers.slice().sort((a,b)=>(a.isPlayer?1:0)-(b.isPlayer?1:0));
  for(const r of order){const sx=r.x-camX;if(sx<-90||sx>W+10)continue;if(r.inv>0&&r.stun<=0&&t%6<3)continue;
   g.sleigh(sx,r.y+Math.sin(t/14+r.i)*1.2,r.col,t,{char:r.char,sl:r.lo.sleigh,trail:r.trail,ph:r.i,you:r.isPlayer,sack:r.presents,stun:r.stun>0,shield:r.shield,boost:r.boost>0,pc1:theme.players[(r.i+2)%6],pc2:theme.players[(r.i+4)%6]});
@@ -312,7 +313,7 @@ function render(){
   // name tag over other human players in online races
   if(match&&!r.isPlayer){const nm=r.name.slice(0,12);ctx.font="8px 'Press Start 2P', monospace";const tw=ctx.measureText(nm).width;ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(Math.round(sx+38-tw/2-3),Math.round(r.y-14),Math.round(tw+6),11);ctx.fillStyle=r.col;ctx.fillText(nm,Math.round(sx+38-tw/2),Math.round(r.y-5))}}
  if(state==="race"&&(player.item==="coal"||player.item==="snowball")){const tg=racers.filter(o=>o!==player&&!o.finished&&o.x>player.x&&o.x-player.x<(player.item==="coal"?700:320)).sort((a,b)=>a.x-b.x)[0];
-  if(tg){const sx=tg.x-camX,sy=tg.y;if(sx<W-30){const c=t%20<10?"#ff5e6a":"#ffffff",x0=sx-4,y0=sy-10,x1=sx+82,y1=sy+40;
+  if(tg){const sx=tg.x-camX,sy=tg.y;if(sx<W-30){const c=t%20<10?"#ff5e6a":"#ffffff",x0=sx-4,y0=sy-10,x1=sx+82,y1=sy+40;dots(player.x+62-camX,player.y+14,sx+38,sy+16,"#ff5e6a",.9);
    [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(([x,y,a,b])=>{g.R(a>0?x:x-7,b>0?y:y-1,8,2,c);g.R(a>0?x:x-1,b>0?y:y-7,2,8,c)})}}}
  for(const d of world.drops)g.present(d.x-camX,d.y,d.col);
  if(world.krampus){const kr=world.krampus,kx=kr.x-camX;if(kx>-60)g.krampus(kx,kr.y,t);else if(kr.target.isPlayer&&t%20<12){g.text("!",8,clamp(kr.y+8,40,H-40),"#ff3b3b",4)}}

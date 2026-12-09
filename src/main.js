@@ -26,8 +26,18 @@ await loadProfile(platform);
 
 let screen = "start"; // start | lobby | race | results
 let lastResults = null;
-const go = (s) => { screen = s; document.body.dataset.screen = s; ["start", "lobby", "results", "shop", "welcome", "advent", "settings", "progress", "santa", "tracks"].forEach((id) => show(id, id === s)); };
+const go = (s) => { screen = s; document.body.dataset.screen = s; ["loading", "start", "lobby", "results", "shop", "welcome", "advent", "settings", "progress", "santa", "tracks"].forEach((id) => show(id, id === s)); };
 const err = (msg) => { $("starterr").textContent = msg || ""; };
+// loading / error screen: used while connecting and for anything that goes wrong
+function loading(msg, sub = "", buttons = [], fail = false) {
+  $("loadspin").hidden = fail;
+  $("loadmsg").innerHTML = `<b>${esc(msg)}</b>` + (fail ? "" : '<span class="dots"></span>');
+  $("loadsub").textContent = sub;
+  const box = $("loadbtns"); box.innerHTML = "";
+  buttons.forEach(([label, fn, ghost]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (ghost) b.className = "ghost"; b.onclick = fn; box.appendChild(b); });
+  go("loading");
+}
+let attempt = 0; // bumps on every connection try, so a cancelled or stale one is ignored
 let myTrack = "random"; // friends-room track, only used when I'm the host
 const myInfo = () => ({ char: profile.char, lo: myLoadout(), ...myCosmetics(), track: myTrack });
 
@@ -52,7 +62,7 @@ const session = new OnlineSession(user, {
   onError: (msg) => err(msg),
   // connection state: cold-start wake-up on the start screen, quiet reconnects mid-race
   onStatus: (st) => {
-    if (st === "waking" && screen === "start") err("Waking up the game server… this can take up to a minute.");
+    if (st === "waking" && screen === "loading") $("loadsub").textContent = "The server is waking up. This can take up to a minute.";
     else if (st === "reconnecting") banner("Connection lost, reconnecting…");
     else if (st === "online" && wasReconnecting) banner("Reconnected!");
     wasReconnecting = st === "reconnecting";
@@ -68,20 +78,28 @@ function drawLobby() {
     inviteLink: (code) => platform.inviteLink(code),
   });
 }
-async function online(action) {
-  err(""); ensureAudio();
-  const btns = document.querySelectorAll("#start button"); btns.forEach((b) => (b.disabled = true));
+// Connect and open a lobby. quick=true is a public quick match: if the server can't be reached we race
+// local bots instead. Friend rooms need the server, so they show an error with Retry instead.
+async function online(action, { quick = false, retry } = {}) {
+  const id = ++attempt; err(""); ensureAudio();
+  const cancel = () => { attempt++; try { session.leave(); } catch {} go("start"); };
+  loading(quick ? "Finding a race" : "Connecting", quick ? "Looking for other Santas…" : "Reaching the game server…", [["Cancel", cancel, true]]);
   try {
     await action();
+    if (id !== attempt) { try { session.leave(); } catch {} return; } // cancelled while connecting
     go("lobby"); drawLobby();
     if (session.room && !session.room.public) platform.showInviteButton(session.room.code);
-  } catch (e) { err(e.message || "Could not connect."); }
-  finally { btns.forEach((b) => (b.disabled = false)); }
+  } catch (e) {
+    if (id !== attempt) return;
+    if (quick) { practice(); banner("Server offline: racing bots instead"); return; }
+    loading("Can't reach the game server", e.message || "Check your connection and try again.", [["Try again", retry || (() => go("start"))], ["Back", () => go("start"), true]], true);
+  }
 }
-const quickMatch = () => online(() => session.quickMatch(myInfo()));
+const quickMatch = () => online(() => session.quickMatch(myInfo(), 7000), { quick: true });
 $("quick").onclick = quickMatch;
-$("friends").onclick = () => online(() => session.createRoom(myInfo(), true));
-$("joinform").onsubmit = (e) => { e.preventDefault(); const code = $("joincode").value.trim(); if (code) online(() => session.joinRoom(code, myInfo())); };
+const makeRoom = () => online(() => session.createRoom(myInfo(), true), { retry: makeRoom });
+$("friends").onclick = makeRoom;
+$("joinform").onsubmit = (e) => { e.preventDefault(); const code = $("joincode").value.trim(); if (code) { const join = () => online(() => session.joinRoom(code, myInfo()), { retry: join }); join(); } };
 onProfileChange(() => { updateWallet(); if (session.room && !session.inRace) session.setMyInfo(myInfo()); });
 
 // new players get a few on-screen reminders in their first two races
@@ -118,8 +136,7 @@ function startTutorial() {
   tut = new Tutorial(async () => {
     tut = null; profile.tut = true; saveProfile(); leaveMatch();
     await new Promise((r) => setTimeout(r, 0)); // let the game step that finished the tutorial unwind first
-    try { await session.quickMatch(myInfo()); go("lobby"); drawLobby(); }
-    catch { practice(); } // server unreachable: still drop them into a race
+    quickMatch(); // shows the loading screen, falls back to bots if the server is unreachable
   });
   tut.begin();
 }
@@ -226,9 +243,10 @@ $("leave-yes").onclick = exitRace;
 
 // opened from a friend's invite link: go straight into their room
 const invited = platform.getInviteRoom();
-if (invited) online(() => session.joinRoom(invited, myInfo()));
-else if (platform.isInstantMultiplayer) online(() => session.createRoom(myInfo(), true)); // party leader: straight into a private lobby
+if (invited) { const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite }); joinInvite(); }
+else if (platform.isInstantMultiplayer) makeRoom(); // party leader: straight into a private lobby
 else if (!profile.tut) go("welcome"); // first visit: one button into the tutorial
+else go("start");
 
 // ---------- fullscreen (desktop) ----------
 const desktop = matchMedia("(pointer:fine)").matches;

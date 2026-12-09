@@ -50,9 +50,9 @@ export class RelayTransport extends Emitter {
     });
   }
 
-  async connect(user) {
+  async connect(user, wakeMs = WAKE_MS) {
     this.#user = user;
-    const until = Date.now() + WAKE_MS;
+    const until = Date.now() + wakeMs;
     let wait = 800, tries = 0;
     for (;;) {
       this.emit("status", tries ? "waking" : "connecting");

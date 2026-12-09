@@ -18,7 +18,7 @@ export class OnlineSession {
   get myId() { return this.transport?.myId; }
   get isHost() { return !!this.room && this.room.hostId === this.myId; }
 
-  async ensureConnected() {
+  async ensureConnected(wakeMs) {
     if (this.transport?.connected) return;
     const t = createTransport();
     t.on("room", (room) => this.#onRoom(room));
@@ -31,11 +31,11 @@ export class OnlineSession {
     t.on("disconnect", () => { const had = !!this.room; this.room = null; this.inRace = false; this.transport = null; if (had) this.cb.onLeft?.("disconnected"); });
     t.on("error", ({ message }) => this.cb.onError?.(message));
     t.on("status", (st) => this.cb.onStatus?.(st));
-    await t.connect(this.user);
+    await t.connect(this.user, wakeMs);
     this.transport = t;
   }
 
-  async quickMatch(info) { await this.ensureConnected(); await this.transport.quickMatch(); this.setMyInfo(info); }
+  async quickMatch(info, wakeMs) { await this.ensureConnected(wakeMs); await this.transport.quickMatch(); this.setMyInfo(info); }
   async createRoom(info, fill = true) { await this.ensureConnected(); await this.transport.createRoom({ fill }); this.setMyInfo(info); }
   async joinRoom(code, info) { await this.ensureConnected(); await this.transport.joinRoom(code); this.setMyInfo(info); }
   leave() { this.transport?.leaveRoom(); this.room = null; this.inRace = false; }

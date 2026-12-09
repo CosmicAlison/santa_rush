@@ -13,6 +13,13 @@
  <canvas id="c" width="480" height="270" aria-label="Sleigh Race game"></canvas>
  <div id="banner" style="opacity:0"></div>
  <div id="tip" hidden><span id="tipstep"></span><div id="tiptext"></div><button class="ghost" id="tipskip">Skip tutorial</button></div>
+ <div class="ov" id="loading"><div class="card" style="text-align:center;max-width:420px">
+  <h1>Sleigh <span>Race</span></h1>
+  <div class="spin" id="loadspin"></div>
+  <p id="loadmsg"><b>Loading</b><span class="dots"></span></p>
+  <p id="loadsub" class="mini"></p>
+  <div class="row" id="loadbtns" style="justify-content:center"></div>
+ </div></div>
  <div class="ov" id="welcome" hidden><div class="card" style="text-align:center;max-width:460px">
   <h1>Sleigh <span>Race</span></h1>
   <p>Race Santas across the rooftops, deliver presents and pelt your rivals with coal.</p>
@@ -27,7 +34,7 @@
  </div></div>
  <button id="fs" class="ghost" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
 
- <div class="ov" id="start"><div class="card">
+ <div class="ov" id="start" hidden><div class="card">
   <div class="shophead"><h1>Sleigh <span>Race</span></h1><div class="wallet"><span class="coins"></span><button class="ghost iconbtn" type="button" id="setbtn" title="Settings, controls, practice" aria-label="Menu">⚙</button></div></div>
   <div class="row playrow">
    <button id="quick" class="big">▶ Play <small>(Enter)</small></button>
@@ -91,6 +98,11 @@
  <div class="ov" id="advent" hidden><div class="card wide" id="adventcard"></div></div>
  <div class="ov" id="shop" hidden><div class="card wide" id="shopcard"></div></div>
 </div></div>
+<script>
+// if the game fails to start (blocked script, SDK error), say so instead of leaving a blank screen
+function bootFail(){var m=document.getElementById("loadmsg");if(!m||document.body.dataset.screen)return;document.getElementById("loadspin").hidden=true;m.innerHTML="<b>Something went wrong</b>";document.getElementById("loadsub").textContent="The game could not start. Check your connection and try again.";var b=document.getElementById("loadbtns");b.innerHTML="";var x=document.createElement("button");x.textContent="Reload";x.onclick=function(){location.reload()};b.appendChild(x)}
+addEventListener("error",bootFail);addEventListener("unhandledrejection",bootFail);
+</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
