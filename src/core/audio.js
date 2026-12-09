@@ -1,13 +1,15 @@
 // Sound: sample files when present (assets/audio, see manifest.json), synth fallback otherwise.
 // Music: a looping track file if provided, else a "Jingle Bells" (public domain, 1857) chiptune.
 import { settings, onSettings } from "./settings.js";
-let ac=null,muted=false,sfxGain=null,musGain=null;
+let ac=null,muted=false,userMuted=false,portalMuted=false,sfxGain=null,musGain=null;
 const buffers={};
 export const isMuted=()=>muted;
 function applyVol(){if(sfxGain)sfxGain.gain.value=muted?0:settings.sfx;if(musGain)musGain.gain.value=muted?0:settings.music*.3}
 onSettings(applyVol);
 export function ensureAudio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();sfxGain=ac.createGain();sfxGain.connect(ac.destination);musGain=ac.createGain();musGain.connect(ac.destination);applyVol();loadSamples()}catch(e){}}if(ac&&ac.state==="suspended"&&!document.hidden)ac.resume();startMusic()}
-export function toggleMute(){muted=!muted;applyVol()}
+export function toggleMute(){userMuted=!userMuted;muted=userMuted||portalMuted;applyVol()}
+// the portal (CrazyGames muteAudio) overrides the in-game toggle: it can never be un-muted while this is on
+export function setPortalMute(v){portalMuted=!!v;muted=userMuted||portalMuted;applyVol()}
 // Optional sample files: assets/audio/manifest.json = { "pickup": "pickup.ogg", "music": "music.ogg", ... }
 // Any SFX name listed there plays the file instead of the synth version.
 async function loadSamples(){try{const r=await fetch("assets/audio/manifest.json");if(!r.ok)return;const man=await r.json();

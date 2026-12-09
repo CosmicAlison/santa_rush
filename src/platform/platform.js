@@ -11,7 +11,8 @@
 //   happyTime()                celebrate moment (portal may show effects)
 //   getInviteRoom()            room code the game was opened with (invite link), or null
 //   inviteLink(roomCode)       shareable URL that opens the game into that room
-//   showInviteButton(roomCode) / hideInviteButton()   portal-provided invite UI, if any
+//   updateRoom({roomId,joinable,inviteParams}) / leaveRoom()   tell the portal which room the player is in
+//   onJoinRoom(cb)             friend joins while the game is open;  onPortalMute(cb)  portal-forced mute
 //   hasNativeInvite            true if the portal shows its own invite button
 
 export class BasePlatform {
@@ -27,14 +28,18 @@ export class BasePlatform {
   gameplayStart() {}
   gameplayStop() {}
   happyTime() {}
+  isOfflineMode = false;            // portal says: no network (hide online features)
+  loadingStart() {} loadingStop() {}
+  updateRoom(room) {}               // room = { roomId, joinable, inviteParams }: tell the portal where the player is
+  leaveRoom() {}
+  onJoinRoom(cb) {}                 // cb(roomCode): a friend invited the player while the game is already open
+  onPortalMute(cb) {}               // cb(muted): portal-forced audio mute
   getInviteRoom() { return new URLSearchParams(location.search).get("room"); }
   inviteLink(roomCode) {
     const u = new URL(location.href);
     u.searchParams.set("room", roomCode);
     return u.toString();
   }
-  showInviteButton(roomCode) {}
-  hideInviteButton() {}
 }
 
 // A stable random guest id kept in localStorage so reconnects look like the same player.

@@ -4,7 +4,7 @@ import { THEMES } from "./core/themes.js";
 import { painter } from "./core/painter.js";
 import { CHARS, TEAMS, SLEIGHS, botLoadout, fakeNames } from "./core/catalog.js";
 import { profile, loadProfile, saveProfile, onProfileChange, myLoadout } from "./core/profile.js";
-import { ensureAudio, SFX, isMuted, toggleMute } from "./core/audio.js";
+import { ensureAudio, SFX, isMuted, toggleMute, setPortalMute } from "./core/audio.js";
 import { initGame, startMatch, netIn, peerLeft, leaveMatch, getState, awayStart, awayEnd, setPaused, tutorialAssist, hintInfo } from "./game/game.js";
 import { OnlineSession } from "./net/session.js";
 import { Tutorial } from "./game/tutorial.js";
@@ -23,6 +23,7 @@ import { $, show, banner, esc } from "./ui/dom.js";
 
 track("load_start");
 const platform = await createPlatform();
+platform.loadingStart();
 setContext({ platform: platform.id || platform.constructor.name }); track("platform_ready", { partner: new URLSearchParams(location.search).get("partner") || "" });
 const user = await platform.getUser();
 await loadProfile(platform);
@@ -57,7 +58,7 @@ initGame($("c"), {
 // ---------- online session ----------
 let wasReconnecting = false;
 const session = new OnlineSession(user, {
-  onRoom: (room) => { if (screen === "lobby") drawLobby(); if (room.state === "racing" && screen === "lobby") $("lobbycard").insertAdjacentHTML("beforeend", `<p class="dots">Starting</p>`); },
+  onRoom: (room) => { syncPortalRoom(room); if (screen === "lobby") drawLobby(); if (room.state === "racing" && screen === "lobby") $("lobbycard").insertAdjacentHTML("beforeend", `<p class="dots">Starting</p>`); },
   onMatch: (cfg) => { ensureAudio(); beginRace(cfg); },
   onNet: (from, data) => netIn(from, data),
   onPeerLeft: (peer, hostId) => { peerLeft(peer, hostId); },
@@ -73,10 +74,27 @@ const session = new OnlineSession(user, {
     wasReconnecting = st === "reconnecting";
   },
 });
+// Tell the portal which room we are in so friends can join/invite (CrazyGames room data).
+// Only private friend rooms are shareable; the room is joinable while it is not mid-race and not full.
+function syncPortalRoom(room) {
+  if (!room || room.public) { platform.leaveRoom(); return; }
+  platform.updateRoom({ roomId: room.code, joinable: room.state !== "racing" && room.players.length < 4, inviteParams: { room: room.code } });
+}
+// A friend joined/invited us while the game is open: leave whatever we are doing and go to their room.
+platform.onJoinRoom((code) => {
+  code = String(code || "").trim();
+  if (!/^[A-HJ-NP-Z2-9]{5}$/i.test(code)) return;
+  if (tut) { tut.cancel(); tut = null; delete document.body.dataset.tut; }
+  stopHints(); askLeave(false); try { session.leave(); } catch {} leaveMatch(); platform.gameplayStop();
+  const join = () => online(() => session.joinRoom(code, myInfo()), { retry: join, onFail: () => { go("start"); banner("That room is no longer open."); } });
+  join();
+});
+platform.onPortalMute(setPortalMute);
+if (platform.isOfflineMode) { $("friends").hidden = true; $("joinform").hidden = true; } // CrazyGames app offline mode: no online features
 function drawLobby() {
   if (!session.room) return;
   renderLobby(session.room, session.myId, {
-    leave: () => { session.leave(); platform.hideInviteButton(); go("start"); },
+    leave: () => { session.leave(); platform.leaveRoom(); go("start"); },
     setTrack: (t) => { myTrack = t; session.setMyInfo(myInfo()); },
     start: () => session.start(),
     setFill: (f) => session.setFill(f),
@@ -94,7 +112,6 @@ async function online(action, { quick = false, retry, onFail } = {}) {
     await action();
     if (id !== attempt) { try { session.leave(); } catch {} return; } // cancelled while connecting
     track("lobby_reached", { kind: quick ? "quick_match" : "friends" }); go("lobby"); drawLobby();
-    if (session.room && !session.room.public) platform.showInviteButton(session.room.code);
   } catch (e) {
     if (id !== attempt) return;
     track("connect_failed", { kind: quick ? "quick_match" : "friends" });
@@ -103,7 +120,7 @@ async function online(action, { quick = false, retry, onFail } = {}) {
     loading("Can't reach the game server", e.message || "Check your connection and try again.", [["Try again", retry || (() => go("start"))], ["Back", () => go("start"), true]], true);
   }
 }
-const quickMatch = () => { track("quick_match"); return online(() => session.quickMatch(myInfo(), 7000), { quick: true }); };
+const quickMatch = () => { track("quick_match"); if (platform.isOfflineMode) return practice(); return online(() => session.quickMatch(myInfo(), 7000), { quick: true }); };
 $("quick").onclick = quickMatch;
 const makeRoom = () => online(() => session.createRoom(myInfo(), true), { retry: makeRoom });
 $("friends").onclick = makeRoom;
@@ -248,8 +265,8 @@ addEventListener("keydown", (e) => {
 
 // ---------- away from the tab mid-race: the race carries on without us ----------
 const AWAY_MS = 30000;
-function newMatchFromAway() { try { session.leave(); } catch {} platform.hideInviteButton(); leaveMatch(); quickMatch(); }
-function menuFromAway() { try { session.leave(); } catch {} platform.hideInviteButton(); leaveMatch(); go("start"); }
+function newMatchFromAway() { try { session.leave(); } catch {} platform.leaveRoom(); leaveMatch(); quickMatch(); }
+function menuFromAway() { try { session.leave(); } catch {} platform.leaveRoom(); leaveMatch(); go("start"); }
 function showAway() {
   const done = screen === "results";
   $("awaymsg").textContent = done ? "Your race finished while you were gone." : "Your race is still going without you.";
@@ -282,7 +299,7 @@ function askLeave(on = true) {
 function exitRace() {
   askLeave(false); stopHints(); platform.gameplayStop();
   if (tut) { tut.cancel(); tut = null; delete document.body.dataset.tut; }
-  try { session.leave(); platform.hideInviteButton(); } catch {}
+  try { session.leave(); platform.leaveRoom(); } catch {}
   leaveMatch(); go("start");
 }
 $("exitbtn").onclick = () => askLeave(true);
@@ -295,15 +312,18 @@ const rawInvite = platform.getInviteRoom();
 const invited = /^[A-HJ-NP-Z2-9]{5}$/i.test(String(rawInvite || "").trim()) ? String(rawInvite).trim() : null;
 if (rawInvite && !invited) track("invite_ignored", { length: String(rawInvite).length });
 const brandNew = !profile.tut && !profile.races && !profile.career.races;
-if (!invited && brandNew) go("welcome"); // first visit (even on CrazyGames instant multiplayer): one button into the tutorial
-else if (invited) {
+// order matters (CrazyGames multiplayer rules): invite link > instant multiplayer > first-visit tutorial > menu.
+// Players arriving through invite/instant multiplayer must not be put through onboarding.
+if (invited) {
   // a stale or closed invite must not trap anyone on an error screen: fall back to the normal first screen
-  const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite, onFail: () => { go(brandNew ? "welcome" : "start"); banner("That room is no longer open."); } });
+  const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite, onFail: () => { if (brandNew) startTutorial(); else go("start"); banner("That room is no longer open."); } });
   joinInvite();
 }
 else if (platform.isInstantMultiplayer) makeRoom(); // party leader: straight into a private lobby
+else if (brandNew) startTutorial(); // first visit: straight into the tutorial, no Play button
 else go("start");
-track("title_shown", { screen, new_player: brandNew });
+{ const wake = () => ensureAudio(); addEventListener("pointerdown", wake, { once: true, capture: true }); addEventListener("keydown", wake, { once: true, capture: true }); }
+platform.loadingStop(); track("title_shown", { screen, new_player: brandNew });
 { let sent = false; const first = () => { if (!sent) { sent = true; track("first_input"); } }; addEventListener("pointerdown", first, { once: true, capture: true }); addEventListener("keydown", first, { once: true, capture: true }); }
 startPlaytime(() => screen === "race" && $("leave").hidden);
 

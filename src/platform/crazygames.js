@@ -23,6 +23,7 @@ export class CrazyGamesPlatform extends BasePlatform {
     this.sdk = window.CrazyGames.SDK;
     await this.sdk.init();
     try { this.isInstantMultiplayer = !!this.sdk.game.isInstantMultiplayer; } catch {}
+    try { this.isOfflineMode = !!this.sdk.game.isOfflineMode; } catch {}
   }
 
   // The CrazyGames Data module is the only save store on this platform (per their requirements: no local
@@ -50,6 +51,8 @@ export class CrazyGamesPlatform extends BasePlatform {
     return g;
   }
 
+  loadingStart() { try { this.sdk.game.loadingStart(); } catch {} }
+  loadingStop() { try { this.sdk.game.loadingStop(); } catch {} }
   gameplayStart() { try { this.sdk.game.gameplayStart(); } catch {} }
   gameplayStop() { try { this.sdk.game.gameplayStop(); } catch {} }
   happyTime() { try { this.sdk.game.happytime(); } catch {} }
@@ -57,9 +60,16 @@ export class CrazyGamesPlatform extends BasePlatform {
   getInviteRoom() {
     try { return this.sdk.game.getInviteParam("room") || super.getInviteRoom(); } catch { return super.getInviteRoom(); }
   }
+  // Room data (replaces the deprecated invite button): lets CrazyGames show Join/Invite for this room
+  updateRoom({ roomId, joinable, inviteParams }) { try { this.sdk.game.updateRoom({ roomId, isJoinable: !!joinable, inviteParams }); } catch {} }
+  leaveRoom() { try { this.sdk.game.leftRoom(); } catch {} }
+  // a friend joins/invites while the game is already open: no page reload, the game gets this callback
+  onJoinRoom(cb) { try { this.sdk.game.addJoinRoomListener((p) => cb(p && p.room)); } catch {} }
+  // the portal can force audio off (takes priority over the in-game toggle)
+  onPortalMute(cb) {
+    try { cb(!!this.sdk.game.settings.muteAudio); this.sdk.game.addSettingsChangeListener((s) => cb(!!(s && s.muteAudio))); } catch {}
+  }
   inviteLink(roomCode) {
     try { return this.sdk.game.inviteLink({ room: roomCode }); } catch { return super.inviteLink(roomCode); }
   }
-  showInviteButton(roomCode) { try { this.sdk.game.showInviteButton({ room: roomCode }); } catch {} }
-  hideInviteButton() { try { this.sdk.game.hideInviteButton(); } catch {} }
 }
