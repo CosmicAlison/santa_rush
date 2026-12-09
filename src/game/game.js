@@ -62,7 +62,9 @@ function makeRacer(i,e){const lo=e.lo||{team:"dasher",sleigh:"classic",tl:1,sl:1
   bot:{targetY:50+i*55,think:0,pref:"mid",prefT:0,skill:.86+Math.random()*.07,itemT:0,coast:0}}}
 
 // cfg = { seed, theme, lineup:[entry...], order:[slot per racer], online, myPeer, hostPeer, net }
-export function startMatch(cfg){
+// trailer mode (tools/trailer.js): the player sleigh drives itself, no countdown, coal from every box
+let trailer=false;
+export function startMatch(cfg){trailer=!!cfg.trailer;
  ensureAudio();
  // testing overrides in the URL hash, e.g. #night or #forest or #night-lake
  const hp=(location.hash||"").slice(1).split("-"),fT=hp.find(x=>THEMES[x]),fB=hp.find(x=>["town","forest","lake"].includes(x));
@@ -76,6 +78,7 @@ export function startMatch(cfg){
  const order=cfg.order||racers.map((_,j)=>j);racers.forEach((r,j)=>{r.y=50+order[j]*55;r.bot.targetY=r.y;if(r.net)r.net.y=r.y});
  state="countdown";frame=0;camX=settings.reduceMotion?0:900;
  if(tutorial){state="race";frame=220;player.presents=0;player.maxSack=0}
+ if(trailer){state="race";frame=220;player.bot.skill=1;player.presents=4}
  hooks.onBanner?.(theme.biomeName+" · "+theme.name);
 }
 // A player left mid-race: their sleigh keeps racing, run by the (possibly new) host.
@@ -128,7 +131,7 @@ function gainMeter(r,amt,x,y){const was=r.meter;r.meter=Math.min(1,r.meter+amt*r
  if(r.isPlayer){if(amt>=.1)addFx("bell",x,y);if(was<1&&r.meter>=1){SFX.ready();addFx("ready",r.x+38,r.y-12)}}}
 let trapSeq=0;
 
-function giveItem(r){if(tutorial){r.item=r.isPlayer?"coal":null;return}const rank=rankOf(r),n=racers.length,tier=rank===0?0:rank===n-1?3:Math.min(2,rank+1);const T=[["cookie","fruitcake","snowball","snowball"],["snowball","fruitcake","coal","mistletoe"],["coal","mistletoe","turbo","coal"],["turbo","coal","krampus","turbo"]];const l=T[tier];r.item=l[Math.floor(Math.random()*l.length)]}
+function giveItem(r){if(trailer&&r.isPlayer){r.item="coal";return}if(tutorial){r.item=r.isPlayer?"coal":null;return}const rank=rankOf(r),n=racers.length,tier=rank===0?0:rank===n-1?3:Math.min(2,rank+1);const T=[["cookie","fruitcake","snowball","snowball"],["snowball","fruitcake","coal","mistletoe"],["coal","mistletoe","turbo","coal"],["turbo","coal","krampus","turbo"]];const l=T[tier];r.item=l[Math.floor(Math.random()*l.length)]}
 function useItem(r){const it=r.item;if(!it)return;r.item=null;r.itemsUsed=(r.itemsUsed||0)+1;if(r.isPlayer)SFX.throw();
  if(it==="coal"){const tgt=racers.filter(o=>o!==r&&!o.finished&&o.x>r.x&&o.x-r.x<700).sort((a,b)=>a.x-b.x)[0];const p={type:"coal",x:r.x+60,y:r.y+10,vx:r.vx+4,vy:-2,owner:r,target:tgt,life:170};world.proj.push(p);ev({t:"proj",type:"coal",i:r.i,x:p.x,y:p.y,vx:p.vx,vy:p.vy,tg:tgt?.i})}
  else if(it==="snowball"){r.volley=3}
@@ -184,7 +187,7 @@ function stepRemote(r){const n=r.net;if(!n)return;n.x+=n.vx;n.y+=n.vy*.5;r.x+=(n
 function stepRacer(r){
  if(!r.local)return stepRemote(r);
  if(r.finished){r.vx+=(2-r.vx)*.05;r.x+=r.vx;r.vy*=.9;r.y+=r.vy;return}
- const inp=r.isPlayer?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
+ const inp=r.isPlayer&&!trailer?{up:down("arrowup","w"),down:down("arrowdown","s"),acc:down("arrowright","d"),brake:down("arrowleft","a"),drop:hit(" "),item:hit("e","z"),jingle:hit("shift","x")}:botInput(r);
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
  if(inp.acc)target=isBot?3.0*r.bot.skill:3.0;if(inp.brake)target=1.3;
@@ -366,6 +369,6 @@ export function menuScene(){state="menu";match=null;tutorial=false;trackLen=TRAC
 let acc=0,last=performance.now();
 function tick(now){acc+=Math.min(250,now-last);last=now;
  while(acc>=1000/60){if(state==="menu"){frame++;racers.forEach(r=>{r.x+=2.8;r.y=r.bot.targetY+Math.sin(frame/30+r.i)*20});camX=player.x-140}else update();acc-=1000/60}}
-function loop(now){tick(now);render();requestAnimationFrame(loop)}
+function loop(now){try{tick(now);render()}catch(e){console.error(e)}requestAnimationFrame(loop)}
 // Browsers pause rAF in hidden tabs; keep an online race (and the host's bots) ticking anyway.
 setInterval(()=>{if(document.hidden&&match?.online&&state!=="menu")tick(performance.now())},100);

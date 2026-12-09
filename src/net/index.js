@@ -4,7 +4,7 @@ import { RelayTransport } from "./relay-transport.js";
 
 // Production game server (Render). The game page is on Cloudflare, so it can't use its own host.
 // Set this to your Render service, e.g. "wss://sleigh-race.onrender.com/ws".
-export const PROD_SERVER_URL = "";
+export const PROD_SERVER_URL = "wss://vps-2c882af7.vps.ovh.us/ws";
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 export function createTransport() {

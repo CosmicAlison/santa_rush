@@ -117,6 +117,7 @@ function startTutorial() {
       { human: false, name: rival, char: rch, lo: { team: "dasher", sleigh: "classic", tl: 1, sl: 1 } }] });
   tut = new Tutorial(async () => {
     tut = null; profile.tut = true; saveProfile(); leaveMatch();
+    await new Promise((r) => setTimeout(r, 0)); // let the game step that finished the tutorial unwind first
     try { await session.quickMatch(myInfo()); go("lobby"); drawLobby(); }
     catch { practice(); } // server unreachable: still drop them into a race
   });
