@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sleigh Race rival cover</title>
+<style>
+  @font-face { font-family: "Press Start 2P"; src: url("../marketing/shotcraft/public/press-start.ttf"); }
+  html, body { margin: 0; background: #2fbfd2; }
+  canvas { display: block; }
+</style>
+<canvas id="cover" width="1920" height="1080"></canvas>
+<script type="module">
+  import { painter } from "../src/core/painter.js";
+  import { THEME, drawTitle } from "./scene.js";
+
+  const cover = document.getElementById("cover");
+  const layouts = {
+    landscape: {size: [1920, 1080], art: [320, 180], grandma: [48, 85, 1.18], santa: [155, 103, 1.76],
+      title: {title: ["SLEIGH RACE"], ty: 0.181, ts: 0.105}},
+    portrait: {size: [800, 1200], art: [200, 300], grandma: [24, 113, 1.26], santa: [51, 176, 1.75],
+      title: {title: ["SLEIGH", "RACE"], ty: 0.13, ts: 0.12}},
+    square: {size: [800, 800], art: [200, 200], grandma: [23, 80, 1.09], santa: [49, 125, 1.7],
+      title: {title: ["SLEIGH", "RACE"], ty: 0.142, ts: 0.096}},
+  };
+  const layout = layouts[new URLSearchParams(location.search).get("format")] || layouts.landscape;
+  const [width, height] = layout.art;
+  [cover.width, cover.height] = layout.size;
+  const art = Object.assign(document.createElement("canvas"), {width, height});
+  const ctx = art.getContext("2d");
+  const g = painter(ctx, THEME, art.width, art.height);
+
+  g.sky();
+  g.clouds(92, 32);
+  g.hills(105);
+  g.trees(39);
+  if (layout === layouts.landscape) {
+    g.house(-21, 91, 33, {chim: 49, seed: 22, done: new Set()}, 9);
+    g.house(97, 71, 17, {seed: 5, done: new Set()}, 34);
+    g.house(221, 117, 38, {chim: 76, seed: 47, done: new Set()}, 40);
+  } else {
+    g.house(-20, 78, 39, {chim: 47, seed: 22, done: new Set()}, 9);
+    g.house(78, 54, 25, {seed: 5, done: new Set()}, 34);
+    g.house(150, 77, 48, {chim: 38, seed: 47, done: new Set()}, 40);
+  }
+  g.ground();
+
+  // Offset the racers along the same diagonal so their silhouettes stay separate.
+  function racer(x, y, scale, angle, character, color, trail, tick) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    g.sleigh(0, 0, color, tick, {
+      char: character, trail, boost: true, sack: 3, pc1: "#3fbf6a", pc2: "#ffcf4a",
+    });
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha = 0.63;
+  const streaks = layout === layouts.landscape ? [
+    [8, 99, 22], [24, 117, 15], [2, 124, 13], [75, 67, 11], [117, 81, 20],
+    [144, 67, 17], [235, 66, 17], [279, 67, 23], [298, 81, 19], [296, 116, 15],
+  ] : [
+    [6, layout.grandma[1] + 13, 13], [12, layout.santa[1] + 25, 18],
+    [145, layout.grandma[1], 13], [168, layout.santa[1] - 24, 22],
+    [4, layout.santa[1] + 2, 18], [72, layout.santa[1] - 5, 15],
+  ];
+  for (const [x, y, length] of streaks) {
+    for(let i = 0; i < length; i += 2) g.R(x + i, y - Math.floor(i / 5), 2, 1, "#fff9e8");
+  }
+  ctx.restore();
+
+  racer(...layout.grandma, -0.135, 1, "#336bd7", ["#2176c7", "#fffaf0"], 34);
+  racer(...layout.santa, -0.19, 0, THEME.players[0], ["#ff6b44", "#ffd23a"], 44);
+
+  const out = cover.getContext("2d");
+  out.imageSmoothingEnabled = false;
+  out.drawImage(art, 0, 0, cover.width, cover.height);
+  await document.fonts.load('90px "Press Start 2P"');
+  drawTitle(out, layout.title, cover.width, cover.height, 1);
+  document.body.dataset.ready = "true";
+</script>
+

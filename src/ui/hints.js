@@ -2,7 +2,7 @@
 import { $ } from "./dom.js";
 
 const HINTS = [
-  { at: 0, dur: 6500, text: `<b>Goal:</b> beat the other Santas to the finish. Deliveries add points too!` },
+  { at: 0, dur: 6500, text: `<b>Goal:</b> reach the finish first and deliver presents on the way!` },
   { at: 10000, dur: 6000, text: `Over a chimney? Press <kbd>Space</kbd> when the marker under you turns <b style="color:#3be07a">green</b>.` },
   { at: 22000, dur: 6000, text: `Grab <b>?</b> boxes, then press <kbd>E</kbd> to throw at the Santa ahead.` },
   { at: 34000, dur: 6000, text: `Bell meter full? Press <kbd>Shift</kbd> for a big boost.` },
