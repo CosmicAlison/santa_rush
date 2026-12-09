@@ -8,8 +8,10 @@ import { $, show } from "../ui/dom.js";
 const STEPS = [
   { text: `Press <kbd>→</kbd> or <kbd>D</kbd> to fly forward. Let go and you slow down.`, keys: [["→", "D"]], allow: ["acc"],
     start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.acc) c.n++; return c.n > 50; } },
-  { text: `Press <kbd>W</kbd> / <kbd>S</kbd> (or <kbd>↑</kbd> / <kbd>↓</kbd>) to fly up and down.`, keys: [["W", "↑"], ["S", "↓"]], allow: ["up", "down"],
-    start: (p, c) => { c.up = 0; c.down = 0; }, done: (p, c, k) => { if (k.up) c.up++; if (k.down) c.down++; return c.up > 12 && c.down > 12; } },
+  { text: `Press <kbd>W</kbd> or <kbd>↑</kbd> to fly <b>up</b>.`, keys: [["W", "↑"]], allow: ["up"],
+    start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.up) c.n++; return c.n > 12; } },
+  { text: `Now press <kbd>S</kbd> or <kbd>↓</kbd> to fly <b>down</b>.`, keys: [["S", "↓"]], allow: ["down"],
+    start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.down) c.n++; return c.n > 12; } },
   { text: `Press <kbd>A</kbd> or <kbd>←</kbd> to brake.`, keys: [["A", "←"]], allow: ["brake"],
     start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.brake) c.n++; return c.n > 12; } },
   { text: `A gift! Hold <kbd>→</kbd> and fly into it.`, keys: [["→", "D"]], allow: ["acc", "up", "down"], assist: "gift",

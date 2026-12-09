@@ -314,12 +314,22 @@ if (rawInvite && !invited) track("invite_ignored", { length: String(rawInvite).l
 const brandNew = !profile.tut && !profile.races && !profile.career.races;
 // order matters (CrazyGames multiplayer rules): invite link > instant multiplayer > first-visit tutorial > menu.
 // Players arriving through invite/instant multiplayer must not be put through onboarding.
+// (?instant=1 forces the instant-multiplayer route for local testing.)
+const instant = !!platform.isInstantMultiplayer || new URLSearchParams(location.search).has("instant");
+const route = invited ? "invite" : instant ? "instant" : brandNew ? "tutorial" : "menu";
+console.info("[boot]", { route, instant, invite: rawInvite, platform: platform.id });
+track("boot_route", { route, instant, had_invite_value: !!rawInvite });
 if (invited) {
-  // a stale or closed invite must not trap anyone on an error screen: fall back to the normal first screen
-  const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite, onFail: () => { if (brandNew) startTutorial(); else go("start"); banner("That room is no longer open."); } });
+  // a stale or closed invite must not trap anyone on an error screen: fall back to instant multiplayer
+  // (a private lobby) if that is how they launched, else the normal first screen
+  const joinInvite = () => online(() => session.joinRoom(invited, myInfo()), { retry: joinInvite, onFail: () => {
+    if (instant) { makeRoom(); return; }
+    if (brandNew) startTutorial(); else go("start");
+    banner("That room is no longer open.");
+  } });
   joinInvite();
 }
-else if (platform.isInstantMultiplayer) makeRoom(); // party leader: straight into a private lobby
+else if (instant) makeRoom(); // party leader: straight into a private lobby they can invite friends to
 else if (brandNew) startTutorial(); // first visit: straight into the tutorial, no Play button
 else go("start");
 { const wake = () => ensureAudio(); addEventListener("pointerdown", wake, { once: true, capture: true }); addEventListener("keydown", wake, { once: true, capture: true }); }

@@ -205,7 +205,7 @@ function stepRacer(r){
  const isBot=!r.human||auto,sk=r.bot.skill*(r.human?.62:1); // an away human flies slower than a bot: leaving the tab open must never win
  let target=isBot?2.3*sk:2.3;
  if(inp.acc)target=isBot?3.0*sk:3.7;if(inp.brake)target=1.3;
- if(tutorial&&r.isPlayer){target=inp.acc?3.0:0;if(!inp.acc)r.vx*=.5;if(r.vx<.05&&!inp.acc)r.vx=0} // tutorial: the sleigh only moves while forward is held
+ if(tutorial&&r.isPlayer){target=inp.acc?3.0:0;if(!inp.acc&&r.boost<=0)r.vx*=.5;if(r.vx<.05&&!inp.acc&&r.boost<=0)r.vx=0} // (no braking while the jingle boost is running) // tutorial: the sleigh only moves while forward is held
  // keep bots near the humans: bots far ahead ease off, bots far behind catch up
  if(isBot){const hs=racers.filter(o=>o.human&&!o.finished&&!(o.isPlayer&&away));if(hs.length){const ref=hs.reduce((s,o)=>s+o.x,0)/hs.length,gap=ref-r.x;if(gap>300)target+=Math.min(.8,(gap-300)/500);else if(gap<-300)target-=Math.min(.9,(-gap-300)/450)}}
  // comeback tailwind for humans trailing the leader

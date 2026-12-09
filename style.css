@@ -316,3 +316,6 @@ body[data-tut] #exitbtn{display:none!important}
 
 .chip,.chip *{text-shadow:none!important;-webkit-font-smoothing:antialiased}
 .chip{font-weight:800!important;color:#1d0d0a!important}
+/* give the Skip button enough room so it never covers the prompt text */
+.tipline{padding-right:min(175px,40%)}
+#tipskip{font-size:8px;padding:6px 8px}
