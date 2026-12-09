@@ -11,7 +11,8 @@
 <body>
 <div id="stage"><div id="wrap">
  <canvas id="c" width="480" height="270" aria-label="Sleigh Race game"></canvas>
- <img id="cover" src="assets/cover.png" alt="" draggable="false">
+ <img id="cover" src="assets/bg.png" alt="" draggable="false">
+ <div id="logo" aria-hidden="true"><i class="chain"></i><i class="chain r"></i><div class="plank"><span>SLEIGH</span><span class="gold">RACE</span></div></div>
  <div id="banner" style="opacity:0"></div>
  <div id="tip" hidden><span id="tipstep"></span><div id="tiptext"></div><button class="ghost" id="tipskip">Skip tutorial</button></div>
  <div class="ov" id="loading"><div class="card" style="text-align:center;max-width:420px">
@@ -44,25 +45,27 @@
  </div></div>
  <button id="fs" class="ghost" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
 
- <div class="ov" id="start" hidden><div class="card">
-  <div class="shophead"><h1>Sleigh <span>Race</span></h1><div class="wallet"><span class="coins"></span><button class="ghost iconbtn" type="button" id="setbtn" title="Settings, controls, practice" aria-label="Menu">⚙</button></div></div>
-  <div class="row playrow">
+ <div class="ov" id="start" hidden>
+  <div class="topbar"><span class="coins pill"></span><button class="ghost iconbtn" type="button" id="setbtn" title="Settings, controls, practice" aria-label="Menu">⚙</button></div>
+  <div class="mainmenu">
    <button id="quick" class="big">▶ Play <small>(Enter)</small></button>
-   <button class="ghost" id="friends">🎁 Play with friends</button>
-   <button class="ghost" id="toshop">🔧 Workshop<span class="newdot" id="shopdot" hidden></span></button>
-   <button class="ghost" id="toadvent" hidden>📅 Advent<span class="newdot" id="advdot" hidden></span></button>
+   <div class="row">
+    <button class="ghost" id="friends">🎁 Friends</button>
+    <button class="ghost" id="toshop">🔧 Workshop<span class="newdot" id="shopdot" hidden></span></button>
+    <button class="ghost" id="toadvent" hidden>📅 Advent<span class="newdot" id="advdot" hidden></span></button>
+   </div>
+   <p class="err" id="starterr" role="alert"></p>
+   <form class="row joinrow" id="joinform">
+    <input id="joincode" maxlength="5" placeholder="Room code" aria-label="Friend's room code" autocomplete="off">
+    <button class="ghost" type="submit">Join friend</button>
+   </form>
   </div>
-  <p class="err" id="starterr" role="alert"></p>
-  <div class="chips">
+  <div class="dock chips">
    <button class="chip" type="button" id="chipprog"></button>
    <button class="chip" type="button" id="chipdaily"></button>
    <button class="chip" type="button" id="chipsanta"></button>
   </div>
-  <form class="row joinrow" id="joinform">
-   <input id="joincode" maxlength="5" placeholder="Room code" aria-label="Friend's room code" autocomplete="off">
-   <button class="ghost" type="submit">Join friend</button>
-  </form>
- </div></div>
+ </div>
 
  <div class="ov" id="progress" hidden><div class="card" style="max-width:520px">
   <h2>Your progress</h2>

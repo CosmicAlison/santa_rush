@@ -362,7 +362,7 @@ function hud(){const C=theme.c,t=frame,s=2;
  const bx=W*.3,bw=W*.4,by=12;g.R(bx,by,bw,3,C.ol);g.R(bx+1,by+1,bw-2,1,mix(C.ol,"#ffffff",.45));
  for(let i=0;i<3;i++)for(let j=0;j<2;j++)g.R(bx+bw+2+i*2,by-4+j*2,2,2,(i+j)%2?C.ol:"#ffffff");g.R(bx+bw+1,by-4,1,10,C.ol);
  racers.slice().sort((a,b)=>(a.isPlayer?1:0)-(b.isPlayer?1:0)).forEach(r=>{const x=bx+clamp(r.x/trackLen,0,1)*bw;if(r.isPlayer){g.ocirc(x,by+1,4,r.col);g.R(x-2,by+2,5,2,"#ffffff");g.R(x-1,by+8,3,1,"#ffffff");g.P(x,by+9,"#ffffff")}else{g.ocirc(x,by+1,2,r.col);g.R(x-1,by+2,3,1,"#ffffff")}});
- const isz=30,ix=W-isz-8,iy=6;g.OR(ix,iy,isz,isz,mix(C.ol,"#ffffff",.15));g.R(ix+2,iy+2,isz-4,isz-4,mix(C.ol,"#ffffff",.3));g.R(ix+2,iy+2,isz-4,1,mix(C.ol,"#ffffff",.5));
+ const isz=30,ix=W-isz-8,iy=6;g.OR(ix,iy,isz,isz,"#a65a38");g.R(ix+2,iy+2,isz-4,isz-4,"#4a2418");g.R(ix+2,iy+2,isz-4,1,"#7d3d2b");g.R(ix+1,iy+1,isz-2,1,"#d98a58");g.R(ix+1,iy+isz-2,isz-2,1,"#6d3d1c");for(const[cx,cy]of[[ix+1,iy+1],[ix+isz-3,iy+1],[ix+1,iy+isz-3],[ix+isz-3,iy+isz-3]])g.R(cx,cy,2,2,C.gold);
  if(player.item)g.itemIcon(player.item,ix+isz/2,iy+isz/2,t);
  if(player.item&&t%40<20)g.text("E",ix-12,iy+10,"#ffffff",2);
  const sy=H-24;g.grp([{e:[16,sy+7,8,7],c:C.sack}]);g.R(12,sy-1,8,2,C.gold);g.ell(19,sy+9,4,3,shade(C.sack,.8));g.text("x"+player.presents,28,sy+2,player.presents>=7?"#ff9a5e":"#ffffff",2);
