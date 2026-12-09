@@ -86,7 +86,7 @@ export function startMatch(cfg){trailer=!!cfg.trailer;
  player=racers.find(r=>r.isPlayer)||racers[0];
  const order=cfg.order||racers.map((_,j)=>j);racers.forEach((r,j)=>{r.y=50+order[j]*55;r.bot.targetY=r.y;if(r.net)r.net.y=r.y});
  state="countdown";frame=0;camX=settings.reduceMotion?0:900;
- if(tutorial){state="race";frame=220;player.presents=0;player.maxSack=0;tutStop=null;tutHouse=null}
+ if(tutorial){state="race";frame=220;player.presents=0;player.maxSack=0;tutStop=null;tutHouse=null;tutGift=null}
  if(trailer){state="race";frame=220;player.bot.skill=1;player.presents=4}
  hooks.onBanner?.(theme.biomeName+" · "+theme.name);
 }
@@ -201,7 +201,7 @@ function stepRacer(r){
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
  if(inp.acc)target=isBot?3.0*r.bot.skill:3.7;if(inp.brake)target=1.3;
- if(tutorial&&r.isPlayer){target=inp.acc?3.0:0;if(inp.brake)r.vx*=.92} // tutorial: the sleigh only moves while forward is held
+ if(tutorial&&r.isPlayer){target=inp.acc?3.0:0;if(!inp.acc)r.vx*=.5;if(r.vx<.05&&!inp.acc)r.vx=0} // tutorial: the sleigh only moves while forward is held
  // keep bots near the humans: bots far ahead ease off, bots far behind catch up
  if(isBot){const hs=racers.filter(o=>o.human&&!o.finished);if(hs.length){const ref=hs.reduce((s,o)=>s+o.x,0)/hs.length,gap=ref-r.x;if(gap>300)target+=Math.min(.8,(gap-300)/500);else if(gap<-300)target-=Math.min(.9,(-gap-300)/450)}}
  // comeback tailwind for humans trailing the leader
@@ -324,7 +324,7 @@ function render(){
  const fx=trackLen-camX;if(fx>-10&&fx<W+10){for(let y=28;y<g.base;y+=4)for(let i=0;i<2;i++)g.R(fx+i*4,y,4,4,((y/4|0)+i)%2?C.ol:"#ffffff");g.R(fx-2,26,12,2,C.ol)}
  for(const kt of world.kites){const sx=kt.x-camX;if(sx<-30||sx>W+30)continue;g.kite(sx,kt.y,t,kt.col);const ry=world.roofAt(kt.x);g.ctx.globalAlpha=.6;g.line(sx,kt.y+17,sx-30,ry,C.ol);g.ctx.globalAlpha=1}
  const me=player.i;
- for(const p of world.presents){const sx=p.x-camX;if(sx<-20||sx>W+20||p.taken.has(me))continue;const b=Math.round(Math.sin(t/10+p.id)*2);g.present(sx,p.y+b,theme.players[(p.id+1)%6]);if(tutorial&&sx>40&&sx<W-20)g.text("▼",sx+3,p.y+b-14+Math.round(Math.sin(t/6)*3),"#ffcf4a",2);if((t+p.id*7)%60<4){g.P(sx+1,p.y+b+1,"#ffffff");g.P(sx+7,p.y+b+6,"#ffffff")}}
+ for(const p of world.presents){const sx=p.x-camX;if(sx<-20||sx>W+20||p.taken.has(me))continue;const b=Math.round(Math.sin(t/10+p.id)*2);{const age=p.born!=null?frame-p.born:99,pop=age<30;g.ctx.globalAlpha=pop?Math.min(1,age/8):1;g.present(sx,p.y+b-(pop?Math.round((1-age/30)*(1-age/30)*70):0),theme.players[(p.id+1)%6]);g.ctx.globalAlpha=1}if(tutorial&&sx>40&&sx<W-20)g.text("▼",sx+3,p.y+b-14+Math.round(Math.sin(t/6)*3),"#ffcf4a",2);if((t+p.id*7)%60<4){g.P(sx+1,p.y+b+1,"#ffffff");g.P(sx+7,p.y+b+6,"#ffffff")}}
  for(const b of world.boxes){const sx=b.x-camX;if(sx<-20||sx>W+20)continue;const tk=b.taken[me];g.itembox(sx,b.y,t,tk!=null&&frame-tk<420)}
  for(const tr of world.traps){const sx=tr.x-camX;if(sx>-20&&sx<W+20)g.fruitcake(sx,tr.y)}
  for(const gs of world.geese){const sx=gs.x-camX;if(sx<-60||sx>W+60)continue;for(let j=0;j<3;j++)g.goose(sx+j*14,gs.y+j*8,t+j*3)}
@@ -396,14 +396,18 @@ export function menuScene(){state="menu";match=null;tutorial=false;trackLen=TRAC
 
 let acc=0,last=performance.now();
 // Tutorial helper: makes sure a present / a chimney that wants one is always just ahead of the player.
-let tutStop=null,tutHouse=null;
+let tutStop=null,tutHouse=null,tutGift=null;
 export function tutorialAssist(kind){
  if(!match||!tutorial||!world)return;
  const px=player.x;
  if(kind==="gift"){
   tutStop=null;
-  if(world.presents.some(p=>!p.taken.has(player.i)&&p.x>px+40&&p.x<px+330))return;
-  const x=px+160,roof=world.roofAt(x+4);world.presents.push({x,y:clamp(player.y+4,50,Math.min(roof-38,170)),id:world.presents.length,taken:new Set()});
+  if(tutGift&&!tutGift.taken.has(player.i))return;
+  // clear other presents ahead so the tutorial gift is the only one, then pop it in with a flourish
+  for(let i=world.presents.length-1;i>=0;i--){const q=world.presents[i];if(q.x>px&&q.x<px+600&&!q.taken.has(player.i))world.presents.splice(i,1)}
+  const x=px+150,roof=world.roofAt(x+4),y=clamp(player.y+4,50,Math.min(roof-38,170));
+  tutGift={x,y,id:world.presents.length+1000,taken:new Set(),born:frame};world.presents.push(tutGift);
+  for(let k=0;k<3;k++)addFx("poof",x+6+(k-1)*8,y+2+k*3);tone(660,.09,"triangle",.06,300);tone(990,.14,"triangle",.05,200,.08);
  }else if(kind==="chimney"){
   if(player.presents<1){tutStop=null;tutorialAssist("gift");return} // wasted the present? one is always on its way
   if(tutHouse&&tutHouse.done.has(player.i)){tutStop=null;tutHouse=null}
