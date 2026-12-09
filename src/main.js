@@ -137,7 +137,7 @@ function startTutorial() {
   tut = new Tutorial(tutorialAssist, async () => {
     tut = null; delete document.body.dataset.tut; profile.tut = true; saveProfile(); leaveMatch(); platform.gameplayStop();
     await new Promise((r) => setTimeout(r, 0)); // let the game step that finished the tutorial unwind first
-    go("tutdone"); // a pause between the tutorial and the first race
+    quickMatch(); // straight into finding a race, no extra confirm screen
   });
   tut.begin();
 }
