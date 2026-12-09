@@ -289,7 +289,10 @@ $("leave-no").onclick = () => askLeave(false);
 $("leave-yes").onclick = exitRace;
 
 // opened from a friend's invite link: go straight into their room
-const invited = platform.getInviteRoom();
+const rawInvite = platform.getInviteRoom();
+// real room codes are exactly 5 characters; anything else (empty, "null", leftovers from a portal test link) is not an invite
+const invited = /^[A-HJ-NP-Z2-9]{5}$/i.test(String(rawInvite || "").trim()) ? String(rawInvite).trim() : null;
+if (rawInvite && !invited) track("invite_ignored", { length: String(rawInvite).length });
 const brandNew = !profile.tut && !profile.races && !profile.career.races;
 if (!invited && brandNew) go("welcome"); // first visit (even on CrazyGames instant multiplayer): one button into the tutorial
 else if (invited) {
