@@ -69,3 +69,12 @@ Since clients are trusted, a cheater could fake their own results. That is fine 
 - Silent connections are detected within about 8 s (WebSocket ping every 4 s).
 - Messages are capped at 16 KB and 60 per second per player. Clients that flood are disconnected.
 - Smoke test against a running server: `node server/smoke-test.mjs`.
+
+## Self-hosting with Coolify (VPS)
+
+The `Dockerfile` builds only the multiplayer server (Node 22 plus the `ws` package). The game itself is served by Cloudflare, so the container returns 404 for `/`. That's expected.
+
+1. In Coolify, add the GitHub repo as an application and choose **Dockerfile** as the build pack.
+2. Set the port to `8787`, the health check path to `/health`, and turn on HTTPS for your domain, e.g. `play.yourdomain.com`.
+3. Set the environment variable `ALLOWED_ORIGINS` to your Cloudflare site, e.g. `https://sleigh-race.pages.dev`.
+4. In `src/net/index.js`, set `PROD_SERVER_URL` to `wss://play.yourdomain.com/ws`.
