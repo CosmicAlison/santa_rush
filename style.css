@@ -161,3 +161,6 @@ body[data-screen="race"] #exitbtn{display:block}
 body:not([data-screen]) #cover,body[data-screen="start"] #cover,body[data-screen="loading"] #cover,body[data-screen="results"] #cover,body[data-screen="welcome"] #cover,body[data-screen="tutdone"] #cover,body[data-screen="away"] #cover{display:block}
 body:not([data-screen]) #loading,body[data-screen="start"] #start,body[data-screen="loading"] #loading,body[data-screen="results"] #results,body[data-screen="welcome"] #welcome,body[data-screen="tutdone"] #tutdone,body[data-screen="away"] #away{align-items:flex-end;padding-bottom:12px}
 body:not([data-screen]) #loading h1,body[data-screen="start"] #start h1,body[data-screen="loading"] #loading h1,body[data-screen="welcome"] #welcome h1{display:none}
+
+.nudge.hot{animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:scale(1.025);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 35%,transparent)}}

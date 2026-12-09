@@ -294,6 +294,16 @@ function update(){
 }
 
 // ---- rendering ----
+// Red dotted path of the throw: coal is simulated with the same homing physics as the real projectile
+// (so the dots follow the curve it will take); snowballs fly straight ahead.
+function aimLine(tg){
+ g.ctx.globalAlpha=.9;
+ if(player.item==="coal"){let x=player.x+60,y=player.y+10,vx=player.vx+4,vy=-2;
+  for(let k=1;k<=170;k++){const tx=tg.x+tg.vx*k,ty=tg.y+16;vy=clamp(vy+clamp((ty-y)*.01,-.25,.25),-3,3);vx=Math.max(vx,tg.vx+3);x+=vx;y+=vy;
+   if(k%4===0&&x-camX<W)g.R(Math.round(x-camX),Math.round(y),2,2,"#ff5e6a");
+   if(Math.abs(x-(tx+38))<30&&Math.abs(y-ty)<22)break}}
+ else dots(player.x+70-camX,player.y+14,Math.min(W,player.x+70+(player.vx+5.5)*80-camX),player.y+14,"#ff5e6a",.9);
+ g.ctx.globalAlpha=1}
 function dots(ax,ay,bx,by,c,a){const n=Math.max(1,Math.round(Math.hypot(bx-ax,by-ay)/4));g.ctx.globalAlpha=a;for(let i=1;i<n;i++){if(i%2)continue;const k=i/n;g.R(Math.round(ax+(bx-ax)*k),Math.round(ay+(by-ay)*k),2,2,c)}g.ctx.globalAlpha=1}
 function render(){
  const t=frame,C=theme.c;ctx.save();if(shake&&!settings.reduceMotion)ctx.translate(Math.round((Math.random()-.5)*shake*.4),Math.round((Math.random()-.5)*shake*.4));
@@ -320,7 +330,7 @@ function render(){
   // name tag over other human players in online races
   if(match&&!r.isPlayer){const nm=r.name.slice(0,12);ctx.font="5px 'Press Start 2P', monospace";const tw=ctx.measureText(nm).width;ctx.globalAlpha=.8;ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(Math.round(sx+38-tw/2-2),Math.round(r.y-9),Math.round(tw+4),8);ctx.fillStyle=r.col;ctx.fillText(nm,Math.round(sx+38-tw/2),Math.round(r.y-3));ctx.globalAlpha=1}}
  if(state==="race"&&(player.item==="coal"||player.item==="snowball")){const tg=racers.filter(o=>o!==player&&!o.finished&&o.x>player.x&&o.x-player.x<(player.item==="coal"?700:320)).sort((a,b)=>a.x-b.x)[0];
-  if(tg){const sx=tg.x-camX,sy=tg.y;if(sx<W-30){const c=t%20<10?"#ff5e6a":"#ffffff",x0=sx-4,y0=sy-10,x1=sx+82,y1=sy+40;dots(player.x+62-camX,player.y+14,sx+38,sy+16,"#ff5e6a",.9);
+  if(tg){const sx=tg.x-camX,sy=tg.y;if(sx<W-30){const c=t%20<10?"#ff5e6a":"#ffffff",x0=sx-4,y0=sy-10,x1=sx+82,y1=sy+40;aimLine(tg);
    [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(([x,y,a,b])=>{g.R(a>0?x:x-7,b>0?y:y-1,8,2,c);g.R(a>0?x:x-1,b>0?y:y-7,2,8,c)})}}}
  for(const d of world.drops)g.present(d.x-camX,d.y,d.col);
  if(world.krampus){const kr=world.krampus,kx=kr.x-camX;if(kx>-60)g.krampus(kx,kr.y,t);else if(kr.target.isPlayer&&t%20<12){g.text("!",8,clamp(kr.y+8,40,H-40),"#ff3b3b",4)}}

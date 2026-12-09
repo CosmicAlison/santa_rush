@@ -29,10 +29,17 @@ export function botLoadout(gear,perkChance){
  return{team:pick(TEAMS,"dasher"),sleigh:pick(SLEIGHS,"classic"),tl:gear,sl:gear}}
 
 // Made-up player names for auto-filled seats, unique within a race and never clashing with real players.
-const FIRST=["Liam","Mia","Noah","Ava","Ethan","Zoe","Lucas","Ella","Owen","Nina","Jake","Sara","Leo","Maya","Finn","Ruby","Max","Tess","Cole","Ivy","Alex","Jess","Ryan","Kira","Dan","Lola","Theo","Hana","Eli","Chloe","Sam","Priya","Luis","Anna","Omar","Jade"];
-const rnd=a=>a[Math.floor(Math.random()*a.length)],LET="ABCDEFGHJKLMNPRSTW";
-// plausible player handles (nothing themed, so they don't read as computer players)
+const FIRST=["Liam","Mia","Noah","Ava","Ethan","Zoe","Lucas","Ella","Owen","Nina","Jake","Sara","Leo","Maya","Finn","Ruby","Max","Tess","Cole","Ivy","Alex","Jess","Ryan","Kira","Dan","Lola","Theo","Hana","Eli","Chloe","Sam","Priya","Luis","Anna","Omar","Jade","Mateo","Yuki","Ines","Kofi","Sven","Aiko","Dmitri","Fatima","Rafa","Lena","Tomas","Noor","Bruno","Elif","Arjun","Mei","Paolo","Zainab","Hugo","Sofia"];
+const NICK=["shadowfox","pixelpunk","nightowl","burritoking","toastmaster","mr_wobbles","captainsalt","drift_king","lazyotter","bluemoon","ghostpepper","turbo_taco","quietstorm","pancake","noodlebowl","skyfall","velvetcrow","bigmike","chillbill","rocketraccoon","sleepyfox","thundercat","zerocool","mintchip","coffeeaddict","paperplane","wildcard","nova","echo_7","ironbeard","cosmicduck","tinyhands","greenlight","dustybunny","starlord99","oddball","kingkong","rainyday","lunarwolf","jellybean"];
+const rnd=a=>a[Math.floor(Math.random()*a.length)],LET="ABCDEFGHJKLMNPRSTW",num=()=>Math.floor(Math.random()*99),yr=()=>1996+Math.floor(Math.random()*15);
+const cap=w=>w[0].toUpperCase()+w.slice(1);
+// plausible player handles in lots of different shapes (nothing themed, so they don't read as computer players)
+const STYLES=[
+ ()=>rnd(FIRST)+num(),()=>rnd(FIRST)+"_"+LET[Math.floor(Math.random()*LET.length)],()=>"x"+rnd(FIRST)+"x",
+ ()=>rnd(FIRST).toLowerCase()+yr(),()=>rnd(FIRST).toLowerCase()+"."+LET[Math.floor(Math.random()*LET.length)].toLowerCase()+num(),
+ ()=>rnd(FIRST)+"Plays",()=>rnd(NICK),()=>rnd(NICK)+num(),()=>cap(rnd(NICK)),()=>rnd(NICK)+"_"+rnd(["x","xo","gg","tv","yt","fr","jr"]),
+ ()=>rnd(["its","im","real","the","not"])+rnd(FIRST),()=>rnd(FIRST).toUpperCase()+yr(),()=>rnd(FIRST)+rnd(FIRST).slice(0,3)+num(),
+ ()=>rnd(NICK).replace(/[aeiou]/,c=>({a:"4",e:"3",i:"1",o:"0",u:"u"}[c])),()=>rnd(FIRST).toLowerCase()+"_"+rnd(NICK).slice(0,5)];
 export function fakeNames(n,taken=[]){const used=new Set(taken.map(s=>s.toLowerCase())),out=[];
- while(out.length<n){const f=rnd(FIRST),st=Math.random();
-  const nm=st<.25?f+Math.floor(Math.random()*99):st<.45?f+"_"+LET[Math.floor(Math.random()*LET.length)]:st<.6?"x"+f+"x":st<.8?f.toLowerCase()+(2002+Math.floor(Math.random()*10)):st<.92?f.toLowerCase()+"."+LET[Math.floor(Math.random()*LET.length)].toLowerCase()+Math.floor(Math.random()*99):f+"Plays";
+ while(out.length<n){const nm=rnd(STYLES)().slice(0,14);
   if(!used.has(nm.toLowerCase())){used.add(nm.toLowerCase());out.push(nm)}}return out}

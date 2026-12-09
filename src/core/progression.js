@@ -1,6 +1,7 @@
 // Return loop: XP + player level, three daily challenges, the Advent calendar, and cosmetics.
 // Cosmetics never change speed: they are for showing off. All state lives in the profile.
 import { profile, saveProfile } from "./profile.js";
+import { TEAMS, SLEIGHS } from "./catalog.js";
 
 // ---------- cosmetics ----------
 export const PAINTS = [
@@ -139,7 +140,10 @@ export function applyRace(stats) {
   profile.xp += xp;
   const after = levelOf(profile.xp).level;
   const levelCoins = (after - before) * LEVEL_COINS;
-  coins += levelCoins; profile.coins += coins;
+  coins += levelCoins;
+  // first race ever: top the wallet up to the cheapest upgrade, so one match is enough to buy something
+  if (car.races === 1) coins += Math.max(0, Math.min(...[...TEAMS, ...SLEIGHS].filter((i) => i.price > 0).map((i) => i.price)) - (profile.coins + coins));
+  profile.coins += coins;
   const unlocked = [...PAINTS, ...TRAILS].filter((c) => c.lv > before && c.lv <= after).map((c) => c.name).concat(earned.map((c) => c.name));
   saveProfile();
   return { xp, coins, challenges: done, streak: car.streak, rankUp, levelUp: after > before ? after : null, unlocked, level: levelOf(profile.xp) };

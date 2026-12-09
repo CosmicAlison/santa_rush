@@ -161,7 +161,7 @@ function showResults() {
   // Workshop nudge: point new players at upgrades, and anyone who can afford one
   const aff = affordable();
   let nudge = "";
-  if (aff) nudge = `<div class="nudge">🎉 You can afford ${aff.own ? "a level-up for" : ""} <b>${esc(aff.it.name)}</b> (${aff.cost} 🪙)! <button class="ghost" id="r-nudge">🔧 Open Workshop</button></div>`;
+  if (aff) nudge = `<div class="nudge hot">🎉 You can afford ${aff.own ? "a level-up for" : ""} <b>${esc(aff.it.name)}</b> (${aff.cost} 🪙)! <button id="r-nudge">🔧 Upgrade now</button></div>`;
   else if (profile.races <= 3) nudge = `<div class="nudge">🪙 Save coins to buy faster reindeer and better sleighs in the Workshop. The first upgrades cost about 160 coins.</div>`;
   const pg = res.prog;
   const rewards = pg ? `<div class="rewards"><span>+${pg.xp} XP</span>${pg.coins ? `<span>+${pg.coins} 🪙 bonus</span>` : ""}${pg.levelUp ? `<span class="lvup">⭐ Level up! Lv ${pg.levelUp}</span>` : ""}${pg.rankUp ? `<span class="lvup">🏅 New rank: ${esc(pg.rankUp)}</span>` : ""}${pg.streak >= 2 ? `<span>🔥 ${pg.streak} wins in a row</span>` : ""}${pg.unlocked.map((u) => `<span>🔓 ${esc(u)}</span>`).join("")}${pg.challenges.map((c) => `<span>✅ ${esc(c)}</span>`).join("")}</div>` : "";
@@ -275,7 +275,13 @@ function toggleFullscreen(on = !document.fullscreenElement) {
   if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   else if (!on && document.fullscreenElement) document.exitFullscreen?.();
 }
-$("fs").onclick = (e) => { toggleFullscreen(); e.currentTarget.blur(); };
-addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "f" && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) toggleFullscreen(); });
-// going into a race on desktop switches to fullscreen (needs the click, so it hooks the start buttons)
-if (desktop) ["quick", "friends", "practice"].forEach((id) => $(id).addEventListener("click", () => toggleFullscreen(true)));
+// On desktop we stay in fullscreen: the first click or key enters it, and any later click puts us back
+// (browsers only allow it from a user action). The button / F key are the player's way out, which
+// we respect until they press one of them again. CrazyGames handles fullscreen itself.
+let fsOptOut = false;
+$("fs").onclick = (e) => { fsOptOut = !!document.fullscreenElement; toggleFullscreen(); e.currentTarget.blur(); };
+addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "f" && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { fsOptOut = !!document.fullscreenElement; toggleFullscreen(); }
+  else if (desktop && platform.id !== "crazygames" && !fsOptOut && !document.fullscreenElement && e.key !== "Escape") toggleFullscreen(true);
+});
+if (desktop && platform.id !== "crazygames") addEventListener("pointerdown", (e) => { if (!e.target.closest("#fs") && !fsOptOut && !document.fullscreenElement) toggleFullscreen(true); });
