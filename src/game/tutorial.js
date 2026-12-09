@@ -8,21 +8,21 @@ import { $, show } from "../ui/dom.js";
 const STEPS = [
   { text: `Press <kbd>→</kbd> or <kbd>D</kbd> to fly forward. Let go and you slow down.`, keys: [["→", "D"]], allow: ["acc"],
     start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.acc) c.n++; return c.n > 50; } },
-  { text: `Press <kbd>W</kbd> / <kbd>S</kbd> (or <kbd>↑</kbd> / <kbd>↓</kbd>) to fly up and down.`, keys: [["W", "↑"], ["S", "↓"]], allow: ["acc", "up", "down"],
+  { text: `Press <kbd>W</kbd> / <kbd>S</kbd> (or <kbd>↑</kbd> / <kbd>↓</kbd>) to fly up and down.`, keys: [["W", "↑"], ["S", "↓"]], allow: ["up", "down"],
     start: (p, c) => { c.up = 0; c.down = 0; }, done: (p, c, k) => { if (k.up) c.up++; if (k.down) c.down++; return c.up > 12 && c.down > 12; } },
-  { text: `Press <kbd>A</kbd> or <kbd>←</kbd> to brake.`, keys: [["A", "←"]], allow: ["acc", "up", "down", "brake"],
+  { text: `Press <kbd>A</kbd> or <kbd>←</kbd> to brake.`, keys: [["A", "←"]], allow: ["brake"],
     start: (p, c) => { c.n = 0; }, done: (p, c, k) => { if (k.brake) c.n++; return c.n > 12; } },
-  { text: `A gift! Hold <kbd>→</kbd> and fly into it.`, keys: [["→", "D"]], allow: ["acc", "up", "down", "brake"], assist: "gift",
+  { text: `A gift! Hold <kbd>→</kbd> and fly into it.`, keys: [["→", "D"]], allow: ["acc", "up", "down"], assist: "gift",
     start: (p, c) => { c.n = p.pickups || 0; }, done: (p, c) => (p.pickups || 0) > c.n },
   { text: `Hold <kbd>→</kbd> to fly to the chimney. The sleigh will stop right over it.`, keys: [["→", "D"]],
-    swap: { when: (k) => k.parked, text: `Perfect! Now press <kbd>Space</kbd> to drop the gift down the chimney. The dotted line is <b style="color:#3be07a">green</b> because it will land.`, keys: [["SPACE"]] }, allow: ["acc", "up", "down", "brake", "drop"], assist: "chimney",
+    swap: { when: (k) => k.parked, text: `Perfect! Now press <kbd>Space</kbd> to drop the gift down the chimney. The dotted line is <b style="color:#3be07a">green</b> because it will land.`, keys: [["SPACE"]] }, allow: ["acc", "drop"], assist: "chimney",
     start: (p, c) => { c.n = p.delivered; }, done: (p, c) => p.delivered > c.n, after: "Delivered! Deliveries score points." },
-  { text: `Press <kbd>E</kbd> to throw coal at your rival. The <b style="color:#ff5e6a">red dotted line</b> shows where it goes.`, keys: [["E", "Z"]], allow: ["acc", "up", "down", "brake", "drop", "item"],
+  { text: `Press <kbd>E</kbd> to throw coal at your rival. The <b style="color:#ff5e6a">red dotted line</b> shows where it goes.`, keys: [["E", "Z"]], allow: ["item"],
     start: (p, c) => { c.n = p.itemsUsed || 0; if (!p.item) p.item = "coal"; }, done: (p, c) => (p.itemsUsed || 0) > c.n },
-  { text: `Press <kbd>Shift</kbd> to boost. The bell meter (bottom right) fills as you skim rooftops, and it's full now.`, keys: [["SHIFT", "X"]], allow: ["acc", "up", "down", "brake", "drop", "item", "jingle"],
+  { text: `Press <kbd>Shift</kbd> to boost. The bell meter (bottom right) fills as you skim rooftops, and it's full now.`, keys: [["SHIFT", "X"]], allow: ["jingle"],
     start: (p, c) => { c.n = p.jingles || 0; p.meter = 1; }, done: (p, c) => (p.jingles || 0) > c.n },
   { text: `<b>How to win:</b> most points wins. Finishing 1st / 2nd / 3rd earns <b>10 / 5 / 2</b> points, plus <b>1 point</b> for every 2 presents you deliver. So grab gifts, drop them down chimneys, and race for the finish.`,
-    keys: [], allow: ["acc", "up", "down", "brake", "drop", "item", "jingle"], finale: true, button: "Start racing" },
+    keys: [], allow: [], finale: true, button: "Start racing" },
 ];
 
 export class Tutorial {

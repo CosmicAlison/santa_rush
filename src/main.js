@@ -12,7 +12,7 @@ import { myCosmetics, fakeCosmetics, applyRace } from "./core/progression.js";
 import { renderProgress, openAdvent } from "./ui/progress.js";
 import { startHints, stopHints } from "./ui/hints.js";
 import { track, setContext, startPlaytime } from "./core/analytics.js";
-import { settings, setSetting } from "./core/settings.js";
+import { settings, setSetting, loadSettings } from "./core/settings.js";
 import { trackCardsHTML, paintTrackCards } from "./ui/trackcards.js";
 import { pickBiome } from "./core/biomes.js";
 import { UPG } from "./core/catalog.js";
@@ -26,6 +26,7 @@ const platform = await createPlatform();
 setContext({ platform: platform.id || platform.constructor.name }); track("platform_ready", { partner: new URLSearchParams(location.search).get("partner") || "" });
 const user = await platform.getUser();
 await loadProfile(platform);
+await loadSettings(platform.storage);
 track("profile_loaded", { new_player: !profile.tut && !profile.races && !profile.career.races });
 
 let screen = "start"; // start | lobby | race | results

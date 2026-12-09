@@ -221,6 +221,7 @@ function stepRacer(r){
  if(tutorial&&r.isPlayer&&tutStop&&r.presents>0&&r.x>=tutStop.x){r.x=tutStop.x;r.vx=0;r.y=Math.min(r.y,tutStop.y)} // parked over the chimney until the present is dropped
  if(tutorial&&r.isPlayer){r.inv=Math.max(r.inv,2);if(!inp.up&&!inp.down)r.vy*=.5} // tutorial: no crashes, no drifting
  r.x+=r.vx;r.y+=r.vy;
+ if(tutorial&&!r.isPlayer&&player){r.x=player.x+170;r.vx=player.vx} // tutorial rival hangs just ahead so every attack has a visible target
  if(r.y<28){r.y=28;r.vy=0}if(r.y>g.base-36){r.y=g.base-36;r.vy=0}
  if(r.inv>0)r.inv--;if(r.dropCd>0)r.dropCd--;
  const box=hb(r);const obs=obstaclesNear(r.x-10,r.x+90);

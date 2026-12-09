@@ -1,7 +1,7 @@
 // CrazyGames adapter (HTML5 SDK v3). Docs: https://docs.crazygames.com/sdk/
 // Progress goes through SDK.data, which CrazyGames syncs to the player's account when signed in
 // and falls back to local storage for guests. Check the docs for any API changes before launch.
-import { BasePlatform, guestId, guestName } from "./platform.js";
+import { BasePlatform } from "./platform.js";
 
 const SDK_URL = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
 
@@ -25,17 +25,17 @@ export class CrazyGamesPlatform extends BasePlatform {
     try { this.isInstantMultiplayer = !!this.sdk.game.isInstantMultiplayer; } catch {}
   }
 
+  // The CrazyGames Data module is the only save store on this platform (per their requirements: no local
+  // saves alongside it). It behaves like localStorage: guests are kept in the browser by the SDK, and when a
+  // player signs in the SDK syncs/merges that data into their account. Values are JSON strings.
   storage = {
-    // SDK data syncs to the player's account. It may not persist outside crazygames.com (test builds,
-    // other hosts), so every save is mirrored to localStorage and used as the fallback on load.
     get: async (key) => {
-      try { const v = this.sdk.data.getItem(key); if (v) return JSON.parse(v); } catch {}
-      try { return JSON.parse(localStorage.getItem("sr:" + key) || "null"); } catch { return null; }
+      try { const v = this.sdk.data.getItem(key); return v ? JSON.parse(v) : null; }
+      catch (e) { console.warn("CrazyGames data read failed:", e); return null; }
     },
     set: async (key, value) => {
-      const s = JSON.stringify(value);
-      try { this.sdk.data.setItem(key, s); } catch {}
-      try { localStorage.setItem("sr:" + key, s); } catch {}
+      try { this.sdk.data.setItem(key, JSON.stringify(value)); }
+      catch (e) { console.warn("CrazyGames data write failed:", e); }
     },
   };
 
@@ -44,7 +44,10 @@ export class CrazyGamesPlatform extends BasePlatform {
       const u = await this.sdk.user.getUser();
       if (u) return { id: "cg_" + (u.userId || u.username), name: u.username };
     } catch {}
-    return { id: guestId(), name: guestName() };
+    // guests: a stable id/name kept in the Data module too (no localStorage)
+    let g = await this.storage.get("guest");
+    if (!g || !g.id) { g = { id: "g_" + Math.random().toString(36).slice(2, 10), name: "Santa" + Math.floor(1000 + Math.random() * 9000) }; await this.storage.set("guest", g); }
+    return g;
   }
 
   gameplayStart() { try { this.sdk.game.gameplayStart(); } catch {} }
