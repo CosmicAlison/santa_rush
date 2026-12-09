@@ -199,6 +199,7 @@ function stepRacer(r){
  const isBot=!r.human;
  let target=isBot?2.3*r.bot.skill:2.3;
  if(inp.acc)target=isBot?3.0*r.bot.skill:3.7;if(inp.brake)target=1.3;
+ if(tutorial&&r.isPlayer){target=inp.acc?3.0:0;if(inp.brake)r.vx*=.92} // tutorial: the sleigh only moves while forward is held
  // keep bots near the humans: bots far ahead ease off, bots far behind catch up
  if(isBot){const hs=racers.filter(o=>o.human&&!o.finished);if(hs.length){const ref=hs.reduce((s,o)=>s+o.x,0)/hs.length,gap=ref-r.x;if(gap>300)target+=Math.min(.8,(gap-300)/500);else if(gap<-300)target-=Math.min(.9,(-gap-300)/450)}}
  // comeback tailwind for humans trailing the leader
@@ -215,6 +216,7 @@ function stepRacer(r){
  const w=r.presents;
  if(r.stun<=0){if(inp.up)r.vy-=Math.max(.12,.34-w*.026*pk.weight)*pk.climb;if(inp.down)r.vy+=.3}
  r.vy+=.02+pk.sinkAdd+w*.012*pk.weight;r.vy*=pk.drift;r.vy=clamp(r.vy,-2.6,2.6);
+ if(tutorial&&r.isPlayer){r.inv=Math.max(r.inv,2);if(!inp.up&&!inp.down)r.vy*=.5} // tutorial: no crashes, no drifting
  r.x+=r.vx;r.y+=r.vy;
  if(r.y<28){r.y=28;r.vy=0}if(r.y>g.base-36){r.y=g.base-36;r.vy=0}
  if(r.inv>0)r.inv--;if(r.dropCd>0)r.dropCd--;
@@ -282,7 +284,7 @@ function update(){
  frame++;
  if(state==="countdown"){if(frame%60===1&&frame<180)SFX.count();if(frame===180){SFX.go();state="race";frame=180;hooks.onRaceStart?.()}racers.forEach(r=>{r.y+=Math.sin(frame/10+r.i)*.2;if(r.net)r.net.y=r.y});}
  else if(state==="race"||state==="post"){racers.forEach(stepRacer);stepWorld();
-  if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d"),brake:down("arrowleft","a")});
+  if(tutorial)hooks.onTutorialTick?.(player,{acc:down("arrowright","d"),brake:down("arrowleft","a"),up:down("arrowup","w"),down:down("arrowdown","s")});
   if(state==="race"&&player.finished){state="post";world.postT=0}
   if(state==="post"){world.postT++;const humansDone=racers.every(r=>r.finished||!r.human);
    if(racers.every(r=>r.finished)||(humansDone&&world.postT>240)||world.postT>(match?.online?1200:240))finishRace()}}
